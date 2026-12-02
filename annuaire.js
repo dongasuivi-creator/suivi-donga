@@ -20,6 +20,7 @@ function annFusion(l){
     if(x.prenoms&&!p.pren){p.pren=x.prenoms;p.nomB=x.nom||""}
     if(!p.statut&&x.statut)p.statut=x.statut;
     if(x.role==="ENSEIGNANT"&&x.en_classe&&!p.cl)p.cl=x.en_classe;
+    if(x.role==="ENSEIGNANT"&&x.en_classe){if(/directeur/i.test(x.en_classe))p.r.DIRECTEUR=1;if(/censeur/i.test(x.en_classe))p.r.CENSEUR=1}
     if(!p.da&&x.diplome_acad)p.da=x.diplome_acad;
     if(!p.dp&&x.diplome_pro)p.dp=x.diplome_pro;
     if(!p.etab&&et)p.etab=et;
@@ -41,8 +42,8 @@ async function annCharger(){
 const ANN_ST=["ACDPCTD (AME)","ACDPE","FE","Autre","Non renseigné"];
 function annStatut(t){const x=annNorm(t);if(!x)return"Non renseigné";if(/ACDPCTD|AME/.test(x))return ANN_ST[0];if(/ACDPE/.test(x))return ANN_ST[1];if(/^FE\b/.test(x))return ANN_ST[2];return ANN_ST[3]}
 function annDisc(m){return(typeof NOM_MAT!=="undefined"&&NOM_MAT[m])||m||"Non renseignée"}
-/* enseignants en situation de classe : tout enseignant, sauf fiche indiquant « Non » */
-function annEnClasse(P){return P.filter(p=>p.r.ENSEIGNANT&&!/^non\b/i.test(String(p.cl||"").trim()))}
+/* enseignants en situation de classe : sans fiche, ou fiche indiquant « En situation de classe » (ni Directeur, ni Censeur, ni Autre) */
+function annEnClasse(P){return P.filter(p=>p.r.ENSEIGNANT&&(!String(p.cl||"").trim()||/classe|^oui\b/i.test(String(p.cl))))}
 function annFeuilles(P){
   const H=v=>({v,s:3}),E=annEnClasse(P),discs=[...new Set(E.map(p=>annDisc(p.matiere)))].sort((a,b)=>a.localeCompare(b));
   const eff=[{v:["Discipline"].concat(ANN_ST).concat(["Total"]).map(H)}];
@@ -93,7 +94,7 @@ function annAnalyser(t){
   const n=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   const H=R[0].map(n),f=re=>H.findIndex(h=>re.test(h));
   const ix={nom:H.findIndex(h=>h==="nom"),prenoms:f(/^prenom/),matiere:f(/discipline|matiere/),statut:f(/statut/),matricule:f(/matricule/),
-    diplome_acad:f(/diplome.*acad/),diplome_pro:f(/diplome.*prof/),college:f(/college|etablissement/),commune:f(/commune/),email:f(/mail/),whatsapp:f(/whatsapp|telephone/),en_classe:f(/situation.*classe|en classe/)};
+    diplome_acad:f(/diplome.*acad/),diplome_pro:f(/diplome.*prof/),college:f(/college|etablissement/),commune:f(/commune/),email:f(/mail/),whatsapp:f(/whatsapp|telephone/),en_classe:f(/situation|fonction/)};
   if(ix.matricule<0||ix.nom<0)return{err:"Colonnes « Nom » et « Numéro matricule » introuvables : utilisez le fichier téléchargé depuis le Google Sheet des réponses."};
   const g=(x,i)=>i>=0&&x[i]!=null?String(x[i]).trim():"";
   const L=R.slice(1).map(x=>Object.fromEntries(Object.keys(ix).map(k=>[k,g(x,ix[k])]))).filter(o=>o.matricule);
