@@ -213,7 +213,7 @@ function formDefaut(code){
 }
 
 /* ====== Données de référence : un fichier par discipline (donnees/MATHS.js, ...), chargé à la demande ====== */
-const VERSION_SITE="52"
+const VERSION_SITE="55"
 const normDiv=s=>{const t=String(s||"").replace(/\s+/g,"").toUpperCase();return t};;
 const REF_MAT = {};
 function chargerScript(url){
@@ -287,13 +287,12 @@ function composantCoches(o){
   const el=o.el;
   el.innerHTML=`<div class="ck"><div class="card"><div class="row"><div><label>Date de référence</label><input type="date" id="ckd" value="${esc(date)}" ${o.dateFixe?"disabled":""}></div><div><label>Semaine</label><div id="cksem" style="padding:11px 0;font-weight:700"></div></div></div>
   <div class="nums"><div>Prévu<b id="ckp"></b></div><div>Réalisé<b id="ckr"></b></div><div>Écart<b id="cke"></b></div></div>
-  <div id="cka" class="msg info"></div>
-  <label>Motif (obligatoire en cas de retard)</label><textarea id="ckmo" rows="2">${esc(o.motif||"")}</textarea></div>
+  <div id="cka" class="msg info"></div></div>
   <p class="mut" style="margin:8px 4px">Cochez les notions déjà traitées. Les semaines à venir cochées comptent comme avance.</p>
   <div id="ckw">${cours.map(s=>`<details data-w="${s.id}"><summary id="sm-${s.id}"></summary>
     ${s.sa?`<div class="sa">${esc(s.sa)}</div>`:""}
     ${s.items.length?`<ul>${s.items.map((it,i)=>`<li><input type="checkbox" id="ck-${s.id}-${i}" data-w="${s.id}" data-i="${i}" ${Array.isArray(C[s.id])&&C[s.id][i]?"checked":""}><label for="ck-${s.id}-${i}">${esc(it)}</label></li>`).join("")}</ul>`:'<p class="mut" style="padding:6px 12px">Aucun contenu renseigné pour cette semaine.</p>'}</details>`).join("")}</div>
-  <div class="card"><button class="ok" id="cks">${esc(o.bouton||"Enregistrer")}</button><div id="ckm"></div></div></div>`;
+  <div class="card"><label>Motif (obligatoire en cas de retard)</label><textarea id="ckmo" rows="2">${esc(o.motif||"")}</textarea><button class="ok" id="cks">${esc(o.bouton||"Enregistrer")}</button><div id="ckm"></div></div></div>`;
   let cur=null;
   function calc(){
     const sais={};cours.forEach(s=>{const n=nb(s.id);sais[s.id]=(n>0&&s.items.length&&typeof s.prevu==="number")?round1(n/s.items.length*s.prevu):null});
