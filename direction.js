@@ -12,7 +12,7 @@ async function dirDemarrer(){
   }
 }
 function dirEcran(){
-  app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>Direction Départementale</h2><div class="mut">${esc(sess.email)}</div></div><button class="sec sm" id="q" style="flex:0 0 auto">Quitter</button></div></div>
+  app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>${esc(DIR.titre||"Direction Départementale")}</h2><div class="mut">${esc(sess.email)}</div></div><button class="sec sm" id="q" style="flex:0 0 auto">Quitter</button></div></div>
   <div class="tabs"><button data-t="points">Points validés</button><button data-t="tab">Tableau de bord</button><button data-t="usage">Usage</button><button data-t="cmp">Comparer</button><button data-t="rap">Rapport</button><button data-t="stats">Statistiques</button><button data-t="mer">Enseignants méritants</button><button data-t="com">Communiqués</button><button data-t="ban">Bandeau</button><button data-t="grp">Groupes</button><button data-t="ann">Annuaire</button><button data-t="cens">Censeurs</button><button data-t="aes">AE inscrits</button><button data-t="enc">Encadreurs</button><button data-t="col">Collèges</button><button data-t="adm">Administrateurs</button><button data-t="sau">Sauvegarde</button></div><div id="rpz">${plusRappelSauv()}</div><div id="zone"></div>`;
   if($("#rpS"))$("#rpS").onclick=()=>{DIR.tab="sau";dirOnglet()};
   $("#q").onclick=deconnexion;
