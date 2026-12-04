@@ -49,9 +49,11 @@ async function aeValider(){
   z.innerHTML='<div class="card">Chargement…</div>';
   try{
     const c=AE.cur;
-    const [rows,ens]=await Promise.all([
+    const [rows,ens,cls]=await Promise.all([
       rest(`soumissions?select=*,enseignants(nom,matricule)&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&semaine=eq.${s}&order=statut,classe_formulaire`),
-      rest(`enseignants?select=id,nom,matricule,whatsapp&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&actif=eq.true&order=nom`)]);
+      rest(`enseignants?select=id,nom,matricule,whatsapp&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&actif=eq.true&order=nom`),
+      rest(`classes_enseignant?select=enseignant_id,classe_code,division&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`).catch(()=>[])]);
+    await chargerMat(c.matiere);
     const aveccpt=new Set(rows.map(r=>r.enseignant_id));
     const sans=ens.filter(e=>!aveccpt.has(e.id));
     const att=rows.filter(r=>r.statut==="en_attente");
@@ -60,7 +62,7 @@ async function aeValider(){
       ${att.length?'<button class="ok" id="tout">Tout valider ('+att.length+')</button>':""}
       ${rows.length?'<div class="mut" style="margin-top:8px">Télécharger le point de la semaine :</div><button class="sec sm" id="dlx">Excel</button><button class="sec sm" id="dlp">PDF</button>':""}<div id="alr"></div><div id="niv"></div><div id="m"></div></div>
       ${rows.map(carteSoum).join("")}
-      ${sans.length?`<div class="card"><h3>Sans point cette semaine</h3>${sans.map(e=>`<p>${esc(e.nom)} <span class="mut" data-der="${e.id}"></span><br><button class="sec sm" data-saisir="${e.id}">Saisir pour lui</button> <a href="${lienWA(e.whatsapp,"Mr/Mme "+e.nom+", merci d'envoyer votre point de progression de la semaine "+s+" sur la plateforme : "+SITE_URL+"\nPensez à cocher aussi toutes les séquences déjà exécutées, pas seulement celles de cette semaine. Merci.")}" target="_blank" rel="noopener">Relancer</a></p>`).join("")}</div>`:""}`;
+      ${carteSans(ens,rows,cls,s,c.matiere)}`;
     if($("#tout"))$("#tout").onclick=()=>majStatut(att.map(a=>a.id),"valide");
     plusAE(c,s,rows,sans);plusNiveaux(rows,sans);
     if($("#dlx"))$("#dlx").onclick=()=>aePointExcel(rows,sans,s);
@@ -91,6 +93,34 @@ async function aeValider(){
     z.querySelectorAll("[data-saisir]").forEach(b=>b.onclick=()=>{AE.pre=b.dataset.saisir;AE.tab="saisir";aeOnglet()});
   }catch(e){z.innerHTML=`<div class="msg err">${esc(e.message)}</div>`}
 }
+
+/* ---- v60 : classes de chaque enseignant + relance classe par classe ---- */
+const clsNomAE=(mat,code)=>{const x=listeClasses(mat).find(y=>y.code===code);return x?x.nom:code};
+const clsLibAE=(mat,code,dv)=>clsNomAE(mat,code)+(dv?" "+dv:"");
+function msgRelance(nom,s,libs){
+  return "Mr/Mme "+nom+", merci d'envoyer votre point de progression de la semaine "+s+(libs&&libs.length?" pour "+(libs.length>1?"les classes":"la classe")+" : "+libs.join(", "):"")+" sur la plateforme : "+SITE_URL+"\nPensez à cocher aussi toutes les séquences déjà exécutées, pas seulement celles de cette semaine. Merci.";
+}
+function carteSans(ens,rows,cls,s,mat){
+  const envoye=new Set(rows.filter(r=>r.statut!=="rejete").map(r=>r.enseignant_id+"|"+r.classe_code+"|"+normDiv(r.division)));
+  const aEnvoye=new Set(rows.map(r=>r.enseignant_id));
+  const L=[];
+  ens.forEach(e=>{
+    const dec=cls.filter(x=>x.enseignant_id===e.id);
+    if(!dec.length){if(!aEnvoye.has(e.id))L.push({e,dec:false,manq:[]});return}
+    const manq=dec.filter(x=>!envoye.has(e.id+"|"+x.classe_code+"|"+normDiv(x.division)));
+    if(manq.length)L.push({e,dec:true,manq,tout:manq.length===dec.length&&!aEnvoye.has(e.id)});
+  });
+  if(!L.length)return "";
+  const bt=(e,libs,txt)=>`<a href="${lienWA(e.whatsapp,msgRelance(e.nom,s,libs))}" target="_blank" rel="noopener"><button class="ok sm" type="button">${txt}</button></a>`;
+  return `<div class="card"><h3>Sans point cette semaine</h3>
+  <p class="mut">Les classes de chaque collègue se renseignent dans l'onglet « Enseignants ».</p>
+  ${L.map(({e,dec,manq})=>{
+    const libs=manq.map(x=>clsLibAE(mat,x.classe_code,x.division));
+    return `<div style="padding:8px 0;border-top:1px solid var(--br)"><b>${esc(e.nom)}</b> ${aEnvoye.has(e.id)?'<span class="mut">a déjà envoyé d\'autres classes</span>':`<span class="mut" data-der="${e.id}"></span>`}<br>
+    ${dec?manq.map((x,i)=>`<div style="margin:4px 0">• ${esc(libs[i])} ${bt(e,[libs[i]],"Relancer pour cette classe")}</div>`).join(""):'<span class="mut">Classes non renseignées</span><br>'}
+    <button class="sec sm" data-saisir="${e.id}">Saisir pour lui</button> ${bt(e,dec?libs:[],dec&&manq.length>1?"Relancer pour toutes ("+manq.length+")":"Relancer")}</div>`}).join("")}</div>`;
+}
+
 function carteSoum(r){
   const en=r.enseignants||{};
   return `<div class="card ${clsNiveau(r)}"><div class="row" style="align-items:center"><div style="flex:3"><b>${esc(en.nom)}</b><div class="mut">${esc(r.classe_formulaire)} ${esc(r.division)}${r.saisi_par==="ae"?" · saisi par l'AE":""}</div></div>
@@ -190,12 +220,21 @@ async function aeEns(){
   z.innerHTML='<div class="card">Chargement…</div>';
   try{
     const ens=await rest(`enseignants?select=id,nom,matricule,whatsapp,email&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&actif=eq.true&order=nom`);
+    await chargerMat(c.matiere);await nbgCharger("ae");
+    let cls=[],okCls=true;
+    try{cls=await rest(`classes_enseignant?select=id,enseignant_id,classe_code,division&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&order=classe_code,division`)}catch(e){okCls=false}
+    const niv=listeClasses(c.matiere);
+    const blocCl=e=>!okCls?"":`<div style="margin-top:6px"><div class="mut">Classes tenues :</div>
+      ${cls.filter(x=>x.enseignant_id===e.id).map(x=>`<button class="sec sm" type="button" data-cdel="${x.id}" title="Retirer cette classe">${esc(clsLibAE(c.matiere,x.classe_code,x.division))} ✕</button>`).join("")||'<span class="mut">aucune renseignée</span>'}
+      <div class="row" style="align-items:center;margin-top:4px"><div style="flex:2"><select data-cn="${e.id}">${niv.map(x=>`<option value="${esc(x.code)}">${esc(x.nom)}</option>`).join("")}</select></div>
+      <div style="flex:1"><select data-cd="${e.id}">${niv.length?nbgOpts(niv[0].code,""):""}</select></div>
+      <div style="flex:0 0 auto"><button class="sec sm" type="button" data-cadd="${e.id}">+ Classe</button></div></div></div>`;
     z.innerHTML=`<div class="card"><h3>Ajouter un collègue</h3>
     <label>Nom et prénoms</label><input id="n"><label>Matricule</label><input id="mt">
     <label>Numéro WhatsApp</label><input id="w" inputmode="tel"><label>E-mail (facultatif)</label><input id="e" type="email">
     <button id="ad">Ajouter et créer son code</button><div id="m"></div></div>
     <div class="card"><h3>Mes collègues (${ens.length})</h3>${ens.map(e=>`<div style="padding:8px 0;border-top:1px solid var(--br)"><b>${esc(e.nom)}</b> <span class="mut">${esc(e.matricule)} · ${esc(e.whatsapp)}</span><br>
-    <button class="sec sm" data-code="${e.id}" data-n="${esc(e.nom)}" data-w="${esc(e.whatsapp)}">Nouveau code</button><button class="ko sm" data-del="${e.id}" data-n="${esc(e.nom)}">Retirer</button><div id="cd-${e.id}"></div></div>`).join("")||'<p class="mut">Aucun collègue pour l\'instant.</p>'}</div>`;
+    <button class="sec sm" data-code="${e.id}" data-n="${esc(e.nom)}" data-w="${esc(e.whatsapp)}">Nouveau code</button><button class="ko sm" data-del="${e.id}" data-n="${esc(e.nom)}">Retirer</button><div id="cd-${e.id}"></div>${blocCl(e)}</div>`).join("")||'<p class="mut">Aucun collègue pour l\'instant.</p>'}</div>`;
     $("#ad").onclick=async()=>{
       const n=$("#n").value.trim(),mt=$("#mt").value.trim(),w=tel($("#w").value),em=$("#e").value.trim();
       if(n.length<3||!mt||w.length<8)return note($("#m"),"Nom, matricule et numéro WhatsApp sont obligatoires");
@@ -204,6 +243,15 @@ async function aeEns(){
         await donnerCode(r[0].id,n,w,true);
       }catch(e){note($("#m"),e.message.includes("duplicate")?"Ce matricule ou ce numéro existe déjà":e.message)}
     };
+    z.querySelectorAll("[data-cn]").forEach(sel=>sel.onchange=()=>{const d=z.querySelector('[data-cd="'+sel.dataset.cn+'"]');d.innerHTML=nbgOpts(sel.value,"")});
+    z.querySelectorAll("[data-cadd]").forEach(b=>b.onclick=async()=>{
+      const id=b.dataset.cadd,code=z.querySelector('[data-cn="'+id+'"]').value,dv=normDiv(z.querySelector('[data-cd="'+id+'"]').value);
+      try{await rest("classes_enseignant",{method:"POST",headers:{Prefer:"return=minimal"},body:{enseignant_id:id,classe_code:code,division:dv}});aeEns()}
+      catch(e){if(String(e.message).includes("duplicate"))return alert("Cette classe est déjà indiquée.");alert(e.message)}
+    });
+    z.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{
+      try{await rest("classes_enseignant?id=eq."+b.dataset.cdel,{method:"DELETE",headers:{Prefer:"return=minimal"}});aeEns()}catch(e){alert(e.message)}
+    });
     z.querySelectorAll("[data-code]").forEach(b=>b.onclick=()=>donnerCode(b.dataset.code,b.dataset.n,b.dataset.w,false));
     z.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
       if(!confirm("Retirer "+b.dataset.n+" ? Ses points déjà envoyés seront aussi supprimés."))return;
