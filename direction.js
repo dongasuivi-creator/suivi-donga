@@ -19,8 +19,8 @@ async function dirDemarrer(){
   }
 }
 function dirEcran(){
-  app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>${esc((DIR.titre||"Direction Départementale")+dirSuffixe())}</h2><div class="mut">${esc(sess.email)}</div></div><button class="sec sm" id="q" style="flex:0 0 auto">Quitter</button></div></div>
-  <div class="tabs"><button data-t="points">Points validés</button><button data-t="tab">Tableau de bord</button><button data-t="usage">Usage</button><button data-t="cmp">Comparer</button><button data-t="rap">Rapport</button><button data-t="stats">Statistiques</button><button data-t="mer">Enseignants méritants</button><button data-t="com">Communiqués</button><button data-t="ban">Bandeau</button><button data-t="grp">Groupes</button><button data-t="ann">Annuaire</button><button data-t="cens">Censeurs</button><button data-t="aes">AE inscrits</button><button data-t="enc">Encadreurs</button><button data-t="col">Collèges</button><button data-t="adm">Administrateurs</button>${DIR.ordre==="TOUS"?'<button data-t="sau">Sauvegarde</button>':""}</div><div id="rpz">${DIR.ordre==="TOUS"?plusRappelSauv():""}</div><div id="zone"></div>`;
+  app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>${esc((DIR.titre||"Direction Départementale")+dirSuffixe())}</h2><div class="mut">${esc(sess.email)}</div></div><div style="flex:0 0 auto"><button class="sec sm" id="q">Quitter</button><button class="sec sm" type="button" data-tour="dir">🎯 Visite guidée</button></div></div></div>
+  <div class="tabs"><button data-t="points">Points validés</button><button data-t="pil">Pilotage</button><button data-t="tab">Tableau de bord</button><button data-t="usage">Usage</button><button data-t="cmp">Comparer</button><button data-t="rap">Rapport</button><button data-t="stats">Statistiques</button><button data-t="mer">Enseignants méritants</button><button data-t="com">Communiqués</button><button data-t="ban">Bandeau</button><button data-t="grp">Groupes</button><button data-t="ann">Annuaire</button><button data-t="cens">Censeurs</button><button data-t="aes">AE inscrits</button><button data-t="enc">Encadreurs</button><button data-t="col">Collèges</button><button data-t="adm">Administrateurs</button><button data-t="jou">Journal</button>${DIR.ordre==="TOUS"?'<button data-t="sau">Sauvegarde</button>':""}</div><div id="rpz">${DIR.ordre==="TOUS"?plusRappelSauv():""}</div><div id="zone"></div>`;
   if($("#rpS"))$("#rpS").onclick=()=>{DIR.tab="sau";dirOnglet()};
   $("#q").onclick=deconnexion;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{DIR.tab=b.dataset.t;dirOnglet()});
@@ -28,11 +28,11 @@ function dirEcran(){
 }
 function dirOnglet(){
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===DIR.tab));
-  ({points:dirPoints,com:dirCom,cens:dirCens,aes:dirAes,enc:dirEnc,col:dirCol,adm:dirAdm,sau:dirSauv,stats:dirStats,mer:dirMerite,ban:dirBandeau,grp:dirGroupes,ann:dirAnnuaire,tab:dirTableau,usage:dirUsage,cmp:dirComparer,rap:dirRapport})[DIR.tab]();
+  ({points:dirPoints,pil:dirPilotage,jou:dirJournal,com:dirCom,cens:dirCens,aes:dirAes,enc:dirEnc,col:dirCol,adm:dirAdm,sau:dirSauv,stats:dirStats,mer:dirMerite,ban:dirBandeau,grp:dirGroupes,ann:dirAnnuaire,tab:dirTableau,usage:dirUsage,cmp:dirComparer,rap:dirRapport})[DIR.tab]();
 }
 async function dirPoints(){
   const z=$("#zone");
-  z.innerHTML=`<div class="card"><label>Semaine n°</label><div class="row"><input id="s" inputmode="numeric" value="${esc(DIR.sem)}" style="flex:2"><button id="oks" class="sec" style="margin:0">Afficher</button></div><div id="res"></div></div>`;
+  z.innerHTML=`<div class="card"><label>Semaine n°</label><div class="row"><input id="s" inputmode="numeric" value="${esc(DIR.sem)}" style="flex:2"><button id="oks" class="sec" style="margin:0">Afficher</button></div><div id="per"></div><div id="res"></div></div>`;
   const majS=()=>{DIR.sem=$("#s").value;semSauve(DIR.sem);charger()};
   $("#oks").onclick=majS;$("#s").onkeydown=e=>{if(e.key==="Enter")majS()};
   async function charger(){
@@ -40,8 +40,31 @@ async function dirPoints(){
     if(!(s>=1&&s<=45)){res.innerHTML='<div class="msg err">Semaine entre 1 et 45</div>';return}
     res.innerHTML="<p>Chargement…</p>";
     try{
-      const rows=await rest(`points_valides?select=*&semaine=eq.${s}&order=matiere,etablissement,classe_formulaire`);
-      let etabsF=[];try{etabsF=await rest("etablissements?select=nom,commune&order=nom")}catch(e){try{etabsF=(await rest("etablissements?select=nom&order=nom"))}catch(e2){}}
+      const all=await rest(`points_valides?select=*&semaine=eq.${s}&order=matiere,etablissement,classe_formulaire`);
+      let etabsAll=[];try{etabsAll=await rest("etablissements?select=nom,commune&order=nom")}catch(e){try{etabsAll=(await rest("etablissements?select=nom&order=nom"))}catch(e2){}}
+      /* v63 : choix du périmètre du document (département, commune, collège, AE) */
+      const cm={};etabsAll.forEach(x=>cm[x.nom]=(x.commune||"").trim());
+      const lib=n=>cm[n]||"Commune non renseignée";
+      const noms=[...new Set(etabsAll.map(x=>x.nom).concat(all.map(x=>x.etablissement)))].sort((a,b)=>a.localeCompare(b));
+      const coms=[...new Set(noms.map(lib))].sort();
+      const P=DIR.pm=DIR.pm||{niv:"DEP"};
+      if(!coms.includes(P.commune))P.commune=coms[0];
+      if(!noms.includes(P.etab))P.etab=noms[0];
+      const mats=[...new Set(all.filter(x=>x.etablissement===P.etab).map(x=>x.matiere))];
+      if(!mats.includes(P.mat))P.mat=mats[0]||"";
+      const opt=(l,v)=>l.map(x=>`<option value="${esc(x)}" ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+      $("#per").innerHTML=`<div class="card" style="background:#f6f8fb"><label>Imprimer le point de</label><select id="pn">${[["DEP","Tout le département"],["COM","Une commune"],["ETAB","Un établissement"],["AE","Un AE (établissement + discipline)"]].map(o=>`<option value="${o[0]}" ${P.niv===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+        ${P.niv==="COM"?`<label>Commune</label><select id="pc">${opt(coms,P.commune)}</select>`:""}
+        ${P.niv==="ETAB"||P.niv==="AE"?`<label>Établissement</label><select id="pe">${opt(noms,P.etab)}</select>`:""}
+        ${P.niv==="AE"?(mats.length?`<label>Discipline (AE)</label><select id="pd">${mats.map(m=>`<option value="${m}" ${m===P.mat?"selected":""}>${esc(NOM_MAT[m]||m)}</option>`).join("")}</select>`:'<p class="mut">Aucun point validé pour cet établissement cette semaine.</p>'):""}</div>`;
+      $("#pn").onchange=e=>{P.niv=e.target.value;charger()};
+      if($("#pc"))$("#pc").onchange=e=>{P.commune=e.target.value;charger()};
+      if($("#pe"))$("#pe").onchange=e=>{P.etab=e.target.value;P.mat="";charger()};
+      if($("#pd"))$("#pd").onchange=e=>{P.mat=e.target.value;charger()};
+      let rows=all,etabsF=etabsAll,portee="",slugp="",etabCible="",matCible="";
+      if(P.niv==="COM"){rows=all.filter(x=>lib(x.etablissement)===P.commune);etabsF=etabsAll.filter(x=>lib(x.nom)===P.commune);portee="Commune de "+P.commune;slugp="commune-"+slug(P.commune)}
+      else if(P.niv==="ETAB"){rows=all.filter(x=>x.etablissement===P.etab);etabsF=etabsAll.filter(x=>x.nom===P.etab);portee=P.etab;slugp=slug(P.etab);etabCible=P.etab}
+      else if(P.niv==="AE"){rows=all.filter(x=>x.etablissement===P.etab&&x.matiere===P.mat);etabsF=etabsAll.filter(x=>x.nom===P.etab);portee="AE "+(NOM_MAT[P.mat]||P.mat)+" — "+P.etab;slugp="AE-"+slug(P.mat)+"-"+slug(P.etab);etabCible=P.etab;matCible=P.mat}
       const etabs=etabsF.map(x=>x.nom);
       if(!rows.length){res.innerHTML='<p class="mut">Aucun point validé pour cette semaine.</p>'+blocSansPoint();brancherSansPoint(s,rows,etabsF);return}
       const dEnc=aujourdhui();
@@ -57,7 +80,8 @@ async function dirPoints(){
       const calc=()=>{
         const iso=$("#dt").value||dEnc;
         const dateFr=new Date(iso+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
-        const S=synthese(rows,s,dateFr,$("#eb").value.trim(),etabs);
+        const S=synthese(rows,s,dateFr,$("#eb").value.trim(),etabs);S.portee=portee;S.slugp=slugp;S.etabNom=etabCible;S.mat=matCible;
+        if(P.niv==="AE")S.tab=S.tab.filter(r=>r.d);
         $("#tm").innerHTML=tableauMinistere(S);
         $("#mq").innerHTML=S.manquants.length?`<p class="mut"><b>Collèges sans point validé :</b> ${S.manquants.map(esc).join(", ")}</p>`:"";
         return S;
@@ -227,7 +251,7 @@ async function dirAdm(){
 
 
 /* Encadreurs : Conseillers Pédagogiques (par commune et discipline), Inspecteurs (par discipline), IC (toutes disciplines ; code interne IPD) */
-const ROLE_ENC={CP:"Conseiller pédagogique",INSPECTEUR:"Inspecteur",IPD:"IC · Inspecteur Coordinateur"};
+const ROLE_ENC={CP:"Conseiller pédagogique",INSPECTEUR:"Inspecteur",IPD:"IC · Inspecteur Coordonnateur"};
 function libPortee(x){
   if(x.role==="IPD")return "toutes les disciplines, toute la Donga";
   return (NOM_MAT[x.matiere]||x.matiere)+(x.commune?" – commune de "+x.commune:" – toute la Donga");
@@ -238,7 +262,7 @@ async function dirEnc(){
     let a=await rpc("lister_encadreurs",{});
     z.innerHTML=`<div class="card"><h3>Ajouter des encadreurs</h3>
     <p class="mut">Ils consultent en lecture seule les points validés et les communiqués de leur périmètre. Ils se connectent avec leur adresse e-mail (code reçu par e-mail) par le bouton « Conseiller pédagogique, Inspecteur ». Une ligne par personne : <b>e-mail ; nom ; rôle ; discipline ; commune</b>.</p>
-    <ul class="mut"><li><b>CP</b> : discipline et commune obligatoires (Djougou, Bassila, Copargo, Ouaké).</li><li><b>Inspecteur</b> : discipline obligatoire, toute la Donga.</li><li><b>IC</b> = Inspecteur Coordinateur : ni discipline ni commune, il voit tout.</li></ul>
+    <ul class="mut"><li><b>CP</b> : discipline et commune obligatoires (Djougou, Bassila, Copargo, Ouaké).</li><li><b>Inspecteur</b> : discipline obligatoire, toute la Donga.</li><li><b>IC</b> = Inspecteur Coordonnateur : ni discipline ni commune, il voit tout.</li></ul>
     <textarea id="t" rows="5" placeholder="cp1@gmail.com ; KOFFI Jean ; CP ; Mathématiques ; Djougou&#10;insp1@gmail.com ; ADJO Marie ; Inspecteur ; PCT&#10;ic@gmail.com ; TOKO Paul ; IC"></textarea>
     ${DIR.ordre==="TOUS"?`<label>Enseignement de ces encadreurs</label><select id="ordE"><option value="GENERAL">Enseignement général</option><option value="TECHNIQUE">Enseignement technique</option></select>`:`<p class="mut">Ils seront encadreurs de l'${esc(LIB_ORDRE[DIR.ordre].toLowerCase())} uniquement.</p>`}
     <label>Ou choisir un fichier (.csv, .txt)</label><input type="file" id="fi" accept=".csv,.txt,text/csv,text/plain">

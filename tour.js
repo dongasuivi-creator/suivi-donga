@@ -30,18 +30,29 @@
       {s:"#sem",t:"La semaine à valider",x:"Elle est déjà remplie. Pour une autre semaine, changez le numéro puis touchez « Afficher »."},
       {s:'.tabs button[data-t="ens"]',t:"Vos enseignants",x:"Ajoutez ici chaque collègue (et vous-même) avec son numéro WhatsApp : un code à lui envoyer est créé."},
       {s:"#niv",pre:onglet("valider"),t:"À valider : les couleurs",x:"Vert : à jour. Orange : léger retard. Rouge : retard important. Gris : pas encore de point. Cochez « Masquer les classes à jour » pour ne voir que ce qui reste."},
+      {s:'.tabs button[data-t="ens"]',pre:onglet("ens"),t:"Ajouter un collègue en 2 touches",x:"Touchez « Choisir dans le recensement » : la liste des collègues de votre collège et de votre discipline apparaît, avec leurs informations déjà remplies."},
+      {s:"[data-cn]",t:"Indiquez ses classes",x:"Sous chaque collègue, choisissez le niveau et le numéro de ses classes, puis « + Classe ». Vous pourrez ensuite le relancer classe par classe."},
+      {s:"#niv",pre:onglet("valider"),t:"Relancer classe par classe",x:"Dans « Sans point cette semaine », chaque classe manquante a son bouton « Relancer pour cette classe »."},
       {s:'.tabs button[data-t="saisir"]',t:"Un collègue sans réseau ?",x:"Saisissez son point à sa place. Il est validé directement."},
       {t:"Votre rythme chaque semaine",x:"Avant le jeudi, les enseignants envoient. Vous validez, puis vous envoyez le PDF au Directeur et au forum WhatsApp de la discipline."}],
     cens:[
       {s:".semb",t:"La semaine est proposée pour vous",x:"Le numéro de la semaine et ses dates s'affichent tout seuls."},
       {s:guide,t:"Le guide",x:"Téléchargez-le ici pour le relire."},
       {s:'.tabs button[data-t="suivi"]',t:"Suivi du collège",x:"Voyez qui a envoyé, qui est validé, les alertes de retard, et relancez les AE par WhatsApp."},
+      {s:'.tabs button[data-t="jou"]',t:"Journal",x:"Qui a envoyé, corrigé ou validé un point, et quand. Utile pour comprendre une modification."},
       {s:'.tabs button[data-t="synth"]',t:"Synthèse mensuelle",x:"L'état de chaque discipline sur le mois, à télécharger en PDF ou en Excel."},
       {s:'.tabs button[data-t="aes"]',t:"Vos AE",x:"Ajoutez et retrouvez les AE (et censeurs) de votre collège."},
       {s:"#grp",t:"Les groupes de discipline",x:"Les groupes WhatsApp de toutes les disciplines de votre collège, quand ils sont enregistrés."},
       {t:"C'est tout !",x:"Vous pouvez relancer cette visite à tout moment avec le bouton « Visite guidée »."}]
   };
 
+  E.dir=[
+      {s:'.tabs button[data-t="points"]',t:"Points validés et impression",x:"Choisissez la semaine, puis « Imprimer le point de » : tout le département, une commune, un collège ou un AE. Excel et PDF suivent votre choix."},
+      {s:'.tabs button[data-t="pil"]',t:"Pilotage par commune",x:"Pour chaque commune : collèges avec un AE, enseignants inscrits, points envoyés, et la liste des collèges à relancer."},
+      {s:'.tabs button[data-t="jou"]',t:"Journal des modifications",x:"Qui a envoyé, corrigé, validé ou supprimé un point, et quand."},
+      {s:'.tabs button[data-t="ann"]',t:"Annuaire",x:"Le fichier de toutes les personnes enregistrées, pour les contacter ou les contrôler."},
+      {s:'.tabs button[data-t="com"]',t:"Communiqués",x:"Publiez un message à tous les enseignants et AE de la plateforme."},
+      {t:"C'est tout !",x:"Vous pouvez relancer cette visite avec le bouton « Visite guidée »."}];
   let T=null;
   function fin(){if(!T)return;T.els.forEach(e=>e.remove());window.removeEventListener("resize",T.rs);T=null}
   async function montrer(){
@@ -78,5 +89,6 @@
   /* première connexion : la visite démarre toute seule (une seule fois par rôle et par appareil) */
   const auto=q=>{if(!vu(q))setTimeout(()=>{if(document.querySelector('[data-tour="'+q+'"]'))tourLancer(q)},1200)};
   const eba=ensBrancherAffect;ensBrancherAffect=function(){eba();auto("ens")};
+  const de=dirEcran;dirEcran=function(){de();auto("dir")};
   const ae=aeEcran;aeEcran=function(){ae();auto(AE&&AE.cur?"ae":"cens")};
 })();

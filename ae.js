@@ -21,6 +21,7 @@ function aeEcran(){
   if(AE.cens.some(x=>x.role==="DIRECTEUR"))tabs.push(["suivi","Suivi du collège"]);
   if(AE.cens.length)tabs.push(["synth","Synthèse mensuelle"],["cstats","Stats du collège"],["merite","Enseignants méritants"]);
   if(AE.cens.length)tabs.push(["aes",AE.cens.some(x=>x.role==="DIRECTEUR")?"AE et censeurs":"AE du collège"]);
+  if(AE.aff.length||AE.cens.some(x=>x.role==="DIRECTEUR"))tabs.push(["jou","Journal"]);
   tabs.push(["com","Communiqués"]);
   if(!tabs.some(t=>t[0]===AE.tab))AE.tab=tabs[0][0];
   app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>${c?"AE "+esc(c.matiere):(AE.cens.some(x=>x.role==="DIRECTEUR")?"Directeur":"Censeur")}</h2><div class="mut">${esc(c?c.etablissements.nom:AE.cens[0].etablissements.nom)} · ${esc(sess.email)}</div></div>
@@ -40,7 +41,7 @@ function aeEcran(){
 function aeOnglet(){
   { const l=$("#lsem");if(l)l.textContent=AE.tab==="saisir"?"1. Semaine n° (puis touchez Afficher)":"Semaine n°"; }
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===AE.tab));
-  ({valider:aeValider,saisir:aeSaisir,ens:aeEns,aes:censAE,suivi:dirSuivi,stats:aeStats,cstats:censStats,merite:merCollege,synth:censSynthese,com:aeCom})[AE.tab]();
+  ({valider:aeValider,saisir:aeSaisir,ens:aeEns,aes:censAE,suivi:dirSuivi,stats:aeStats,cstats:censStats,merite:merCollege,synth:censSynthese,jou:aeJournal,com:aeCom})[AE.tab]();
 }
 const semAE=()=>{const s=parseInt(AE.sem,10);return s>=1&&s<=45?s:null};
 async function aeValider(){

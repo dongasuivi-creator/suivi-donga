@@ -7,7 +7,7 @@ async function encDemarrer(){
     if(!r.ok){app.innerHTML=`<div class="card"><div class="msg err">Cette adresse (${esc(sess.email)}) n'est pas enregistrée comme Conseiller Pédagogique ou Inspecteur. Demandez à la Direction de l'ajouter.</div><button id="d">Se déconnecter</button></div>`;$("#d").onclick=deconnexion;return}
     ENC.p=r;ENC.tab="points";
     /* L'IC (CCIP) a les mêmes droits que la Direction : il ouvre l'espace complet (si le SQL ajout28 est en place) */
-    if(r.role==="IPD"){try{if(await rpc("est_direction",{})===true){await dirOrdre();DIR.titre="Inspecteur Coordinateur · CCIP";DIR.tab="points";return dirEcran()}}catch(x){}}
+    if(r.role==="IPD"){try{if(await rpc("est_direction",{})===true){await dirOrdre();DIR.titre="Inspecteur Coordonnateur · CCIP";DIR.tab="points";return dirEcran()}}catch(x){}}
     encEcran();
   }catch(e){
     if(e.status===401){saveSess(null);return connexionRole("enc")}

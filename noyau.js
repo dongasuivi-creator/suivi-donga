@@ -40,7 +40,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const app=$("#app");
 const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?null:n};
-function tel(v){let d=String(v||"").replace(/\D/g,"");if(d.length===13&&d.startsWith("229"))d=d.slice(3);return d}
+function tel(v){let d=String(v||"").replace(/\D/g,"");if((d.length===13||d.length===12)&&d.startsWith("229"))d=d.slice(3);if(d.length===9&&d[0]==="1")d="0"+d;return d}
 function etatDe(prevu,real){
   if(real===0&&prevu>0)return "non_commence";
   const e=real-prevu;return e<-0.5?"retard":e>0.5?"avance":"conforme";
@@ -213,7 +213,7 @@ function formDefaut(code){
 }
 
 /* ====== Données de référence : un fichier par discipline (donnees/MATHS.js, ...), chargé à la demande ====== */
-const VERSION_SITE="61"
+const VERSION_SITE="64"
 const normDiv=s=>{const t=String(s||"").replace(/\s+/g,"").toUpperCase();return t};;
 const REF_MAT = {};
 function chargerScript(url){
