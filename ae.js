@@ -230,11 +230,32 @@ async function aeEns(){
       <div style="flex:1"><select data-cd="${e.id}">${niv.length?nbgOpts(niv[0].code,""):""}</select></div>
       <div style="flex:0 0 auto"><button class="sec sm" type="button" data-cadd="${e.id}">+ Classe</button></div></div></div>`;
     z.innerHTML=`<div class="card"><h3>Ajouter un collègue</h3>
+    <button class="sec" id="rec" type="button">📋 Choisir dans le recensement</button><div id="recz"></div>
     <label>Nom et prénoms</label><input id="n"><label>Matricule</label><input id="mt">
     <label>Numéro WhatsApp</label><input id="w" inputmode="tel"><label>E-mail (facultatif)</label><input id="e" type="email">
     <button id="ad">Ajouter et créer son code</button><div id="m"></div></div>
     <div class="card"><h3>Mes collègues (${ens.length})</h3>${ens.map(e=>`<div style="padding:8px 0;border-top:1px solid var(--br)"><b>${esc(e.nom)}</b> <span class="mut">${esc(e.matricule)} · ${esc(e.whatsapp)}</span><br>
     <button class="sec sm" data-code="${e.id}" data-n="${esc(e.nom)}" data-w="${esc(e.whatsapp)}">Nouveau code</button><button class="ko sm" data-del="${e.id}" data-n="${esc(e.nom)}">Retirer</button><div id="cd-${e.id}"></div>${blocCl(e)}</div>`).join("")||'<p class="mut">Aucun collègue pour l\'instant.</p>'}</div>`;
+    $("#rec").onclick=async()=>{
+      const z2=$("#recz");z2.innerHTML='<p class="mut">Chargement…</p>';
+      try{
+        const r=await rpc("candidats_recensement",{p_etab:c.etablissement_id,p_matiere:c.matiere}),L=r.liste||[];
+        const dj=r.deja?" · "+r.deja+" déjà inscrit(s)":"";
+        if(!L.length){z2.innerHTML='<p class="mut">Aucun enseignant du recensement à ajouter'+(r.deja?" ("+r.deja+" déjà inscrit(s))":"")+".</p>";return}
+        z2.innerHTML=`<input id="rq" placeholder="Rechercher un nom…"><div class="mut" style="margin:4px 0">${L.length} enseignant(s) du recensement pas encore inscrit(s)${dj}</div><div id="rl" style="max-height:240px;overflow:auto"></div>`;
+        const nz=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+        const rend=()=>{const q=nz($("#rq").value);
+          $("#rl").innerHTML=L.map((p,i)=>({p,i})).filter(x=>!q||nz(x.p.nom+" "+x.p.prenoms).includes(q)).map(x=>`<button class="sec sm" type="button" data-ri="${x.i}" style="display:block;width:100%;text-align:left;margin:3px 0">${esc((x.p.nom+" "+x.p.prenoms).trim())} <span class="mut">${esc(x.p.statut||"")}</span></button>`).join("")||'<p class="mut">Aucun résultat.</p>';
+          $("#rl").querySelectorAll("[data-ri]").forEach(bt=>bt.onclick=()=>{
+            const p=L[+bt.dataset.ri];
+            $("#n").value=(p.nom+" "+p.prenoms).trim();$("#mt").value=p.matricule||"";$("#w").value=p.whatsapp||"";$("#e").value=p.email||"";
+            z2.innerHTML="";note($("#m"),"Informations reprises du recensement. Vérifiez le numéro WhatsApp, puis touchez « Ajouter et créer son code ».","good");
+            $("#n").scrollIntoView({behavior:"smooth",block:"center"});
+          });
+        };
+        $("#rq").oninput=rend;rend();
+      }catch(e){z2.innerHTML=`<div class="msg err">${esc(/candidats_recensement/.test(e.message)?"Fonction manquante : lancez supabase-ajout31.sql dans Supabase.":e.message)}</div>`}
+    };
     $("#ad").onclick=async()=>{
       const n=$("#n").value.trim(),mt=$("#mt").value.trim(),w=tel($("#w").value),em=$("#e").value.trim();
       if(n.length<3||!mt||w.length<8)return note($("#m"),"Nom, matricule et numéro WhatsApp sont obligatoires");
