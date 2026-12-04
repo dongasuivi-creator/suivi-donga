@@ -116,8 +116,8 @@ async function dirAnnuaire(){
     const a=annAnalyser(t);if(a.err){m.innerHTML=`<div class="msg err">${esc(a.err)}</div>`;return}
     m.innerHTML=`<p>${a.L.length} fiche(s) lue(s)${a.ign?", "+a.ign+" ignorée(s) (sans matricule)":""}.</p><button class="ok" id="anni">Importer</button>`;
     $("#anni").onclick=async()=>{
-      try{let n=0;for(let i=0;i<a.L.length;i+=200){const r=await rpc("importer_annuaire",{p_lignes:a.L.slice(i,i+200)});n+=r.n||0}
-        m.innerHTML=`<div class="msg ok">${n} fiche(s) enregistrée(s) ou mises à jour.</div>`;rendre()}
+      try{let n=0,au=0;for(let i=0;i<a.L.length;i+=200){const r=await rpc("importer_annuaire",{p_lignes:a.L.slice(i,i+200)});n+=r.n||0;au+=r.autre_enseignement||0}
+        m.innerHTML=`<div class="msg ok">${n} fiche(s) enregistrée(s) ou mises à jour.${au?" "+au+" fiche(s) non enregistrée(s) : elles concernent l'autre enseignement (général ou technique).":""}</div>`;rendre()}
       catch(err){m.innerHTML=`<div class="msg err">${esc(/importer_annuaire/.test(err.message)?"Fonction manquante : lancez supabase-ajout26.sql dans Supabase.":err.message)}</div>`}
     };
   };

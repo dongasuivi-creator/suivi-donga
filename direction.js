@@ -1,19 +1,26 @@
 /* ====== Direction ====== */
-let DIR={tab:"points",sem:semDefaut()};
+let DIR={tab:"points",sem:semDefaut(),ordre:"TOUS"};
+/* Enseignement de l'espace connecté : TOUS, GENERAL ou TECHNIQUE (cloisonnement, SQL ajout29). Sans le SQL : TOUS. */
+async function dirOrdre(){try{const r=await rpc("mon_ordre",{});DIR.ordre=(r&&r.ordre)||"TOUS"}catch(e){DIR.ordre="TOUS"}}
+const LIB_ORDRE={GENERAL:"Enseignement général",TECHNIQUE:"Enseignement technique",TOUS:"Tous les enseignements"};
+function dirSuffixe(){return DIR.ordre==="GENERAL"||DIR.ordre==="TECHNIQUE"?" · "+LIB_ORDRE[DIR.ordre]:""}
+function dirTagOrdre(o){return o==="TECHNIQUE"?'<span class="tag t-retard">Technique</span> ':(o==="TOUS"?'<span class="tag t-conforme">Tous</span> ':(o==="GENERAL"?'<span class="tag t-valide">Général</span> ':""))}
+const OFFICIELS_TECH=[["Djougou","LTP DJOUGOU"],["Djougou","LTA DJOUGOU"]];
+function dirOfficiels(){return DIR.ordre==="TECHNIQUE"?OFFICIELS_TECH:(DIR.ordre==="GENERAL"?COLLEGES_OFFICIELS:COLLEGES_OFFICIELS.concat(OFFICIELS_TECH))}
 async function dirDemarrer(){
   app.innerHTML='<div class="card">Chargement…</div>';
   try{
     const ok=await rpc("est_direction",{});
     if(ok!==true){app.innerHTML=`<div class="card"><div class="msg err">Cette adresse (${esc(sess.email)}) n'est pas autorisée pour la Direction.</div><button id="d">Se déconnecter</button></div>`;$("#d").onclick=deconnexion;return}
-    DIR.tab="points";dirEcran();
+    await dirOrdre();DIR.tab="points";dirEcran();
   }catch(e){
     if(e.status===401){saveSess(null);return connexionRole("dir")}
     app.innerHTML=`<div class="card"><div class="msg err">${esc(e.message)}</div><button id="d">Retour</button></div>`;$("#d").onclick=accueil;
   }
 }
 function dirEcran(){
-  app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>${esc(DIR.titre||"Direction Départementale")}</h2><div class="mut">${esc(sess.email)}</div></div><button class="sec sm" id="q" style="flex:0 0 auto">Quitter</button></div></div>
-  <div class="tabs"><button data-t="points">Points validés</button><button data-t="tab">Tableau de bord</button><button data-t="usage">Usage</button><button data-t="cmp">Comparer</button><button data-t="rap">Rapport</button><button data-t="stats">Statistiques</button><button data-t="mer">Enseignants méritants</button><button data-t="com">Communiqués</button><button data-t="ban">Bandeau</button><button data-t="grp">Groupes</button><button data-t="ann">Annuaire</button><button data-t="cens">Censeurs</button><button data-t="aes">AE inscrits</button><button data-t="enc">Encadreurs</button><button data-t="col">Collèges</button><button data-t="adm">Administrateurs</button><button data-t="sau">Sauvegarde</button></div><div id="rpz">${plusRappelSauv()}</div><div id="zone"></div>`;
+  app.innerHTML=`<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><h2>${esc((DIR.titre||"Direction Départementale")+dirSuffixe())}</h2><div class="mut">${esc(sess.email)}</div></div><button class="sec sm" id="q" style="flex:0 0 auto">Quitter</button></div></div>
+  <div class="tabs"><button data-t="points">Points validés</button><button data-t="tab">Tableau de bord</button><button data-t="usage">Usage</button><button data-t="cmp">Comparer</button><button data-t="rap">Rapport</button><button data-t="stats">Statistiques</button><button data-t="mer">Enseignants méritants</button><button data-t="com">Communiqués</button><button data-t="ban">Bandeau</button><button data-t="grp">Groupes</button><button data-t="ann">Annuaire</button><button data-t="cens">Censeurs</button><button data-t="aes">AE inscrits</button><button data-t="enc">Encadreurs</button><button data-t="col">Collèges</button><button data-t="adm">Administrateurs</button>${DIR.ordre==="TOUS"?'<button data-t="sau">Sauvegarde</button>':""}</div><div id="rpz">${DIR.ordre==="TOUS"?plusRappelSauv():""}</div><div id="zone"></div>`;
   if($("#rpS"))$("#rpS").onclick=()=>{DIR.tab="sau";dirOnglet()};
   $("#q").onclick=deconnexion;
   document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{DIR.tab=b.dataset.t;dirOnglet()});
@@ -115,7 +122,7 @@ async function dirCens(){
       try{
         for(const role of ["CENSEUR","DIRECTEUR"]){
           const lot=l.filter(x=>x.role===role).map(x=>({email:x.email,nom:x.nom,etablissement:x.etablissement,whatsapp:x.whatsapp}));
-          if(lot.length){const r=await rpc("ajouter_censeurs",{p_lignes:lot,p_role:role});if(!r.ok)return note($("#m"),r.message)}
+          if(lot.length){const r=await rpc("ajouter_censeurs",{p_lignes:lot,p_role:role});if(!r.ok)return note($("#m"),r.message);if(r.refuses)alert(r.refuses+" ligne(s) refusée(s) : établissement de l'autre enseignement.")}
         }
         dirCens();
       }catch(e){note($("#m"),e.message)}
@@ -196,12 +203,13 @@ async function dirAdm(){
     const moi=(sess.email||"").toLowerCase();
     z.innerHTML=`<div class="card"><h3>Ajouter des administrateurs</h3>
     <p class="mut">Un administrateur a le même accès que la Direction : tableau, communiqués, censeurs, AE et administrateurs. Il se connecte avec son adresse e-mail (code à 6 chiffres) par le bouton « Direction Départementale ». Une ligne par personne : <b>e-mail ; nom</b></p>
+    ${DIR.ordre==="TOUS"?`<label>Espace de ces administrateurs</label><select id="ordA"><option value="GENERAL">Enseignement général seulement</option><option value="TECHNIQUE">Enseignement technique seulement</option><option value="TOUS">Tous les enseignements</option></select>`:`<p class="mut">Ils seront administrateurs de l'${esc(LIB_ORDRE[DIR.ordre].toLowerCase())} uniquement.</p>`}
     <textarea id="t" rows="3" placeholder="admin1@gmail.com ; KOFFI Jean&#10;admin2@gmail.com ; ADJO Marie"></textarea>
     <button id="ad">Ajouter</button><div id="m"></div></div>
-    <div class="card"><h3>Administrateurs (${l.length})</h3>${l.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px"><b>${esc(x.nom||"")}</b> <span class="mut">${esc(x.email)}</span> ${x.email.toLowerCase()===moi?'<span class="mut">(vous)</span>':`<button class="ko sm" data-d="${esc(x.email)}">Retirer</button>`}</p>`).join("")}</div>`;
+    <div class="card"><h3>Administrateurs (${l.length})</h3>${l.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px">${dirTagOrdre(x.ordre)}<b>${esc(x.nom||"")}</b> <span class="mut">${esc(x.email)}</span> ${x.email.toLowerCase()===moi?'<span class="mut">(vous)</span>':`<button class="ko sm" data-d="${esc(x.email)}">Retirer</button>`}</p>`).join("")}</div>`;
     $("#ad").onclick=async()=>{
       const m=$("#m");
-      const ls=$("#t").value.split(/\r?\n/).map(x=>x.split(/[;\t]/).map(y=>y.trim())).filter(x=>x[0]).map(x=>({email:x[0],nom:x[1]||""}));
+      const ls=$("#t").value.split(/\r?\n/).map(x=>x.split(/[;\t]/).map(y=>y.trim())).filter(x=>x[0]).map(x=>({email:x[0],nom:x[1]||"",ordre:$("#ordA")?$("#ordA").value:""}));
       if(!ls.length)return note(m,"Rien à enregistrer");
       try{
         const r=await rpc("ajouter_administrateurs",{p_lignes:ls});
@@ -232,6 +240,7 @@ async function dirEnc(){
     <p class="mut">Ils consultent en lecture seule les points validés et les communiqués de leur périmètre. Ils se connectent avec leur adresse e-mail (code à 6 chiffres) par le bouton « Conseiller pédagogique, Inspecteur ». Une ligne par personne : <b>e-mail ; nom ; rôle ; discipline ; commune</b>.</p>
     <ul class="mut"><li><b>CP</b> : discipline et commune obligatoires (Djougou, Bassila, Copargo, Ouaké).</li><li><b>Inspecteur</b> : discipline obligatoire, toute la Donga.</li><li><b>IC</b> = Inspecteur Coordinateur : ni discipline ni commune, il voit tout.</li></ul>
     <textarea id="t" rows="5" placeholder="cp1@gmail.com ; KOFFI Jean ; CP ; Mathématiques ; Djougou&#10;insp1@gmail.com ; ADJO Marie ; Inspecteur ; PCT&#10;ic@gmail.com ; TOKO Paul ; IC"></textarea>
+    ${DIR.ordre==="TOUS"?`<label>Enseignement de ces encadreurs</label><select id="ordE"><option value="GENERAL">Enseignement général</option><option value="TECHNIQUE">Enseignement technique</option></select>`:`<p class="mut">Ils seront encadreurs de l'${esc(LIB_ORDRE[DIR.ordre].toLowerCase())} uniquement.</p>`}
     <label>Ou choisir un fichier (.csv, .txt)</label><input type="file" id="fi" accept=".csv,.txt,text/csv,text/plain">
     <button id="ad">Enregistrer</button><div id="m"></div></div>
     <div class="card"><h3>Encadreurs inscrits <span id="cnt"></span></h3><input id="fq" placeholder="Rechercher (nom, rôle, discipline, commune, e-mail)"><div id="lst"></div></div>`;
@@ -239,7 +248,7 @@ async function dirEnc(){
       const q=($("#fq").value||"").toLowerCase();
       const f=a.filter(x=>!q||[x.nom,x.email,ROLE_ENC[x.role],NOM_MAT[x.matiere],x.commune].join(" ").toLowerCase().includes(q));
       $("#cnt").textContent="("+(q?f.length+" sur "+a.length:a.length)+")";
-      $("#lst").innerHTML=f.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px"><b>${esc(x.nom||"")}</b> <span class="mut">${esc(x.email)}</span><br>${esc(ROLE_ENC[x.role])} · ${esc(libPortee(x))} <button class="ko sm" data-d="${esc(x.email)}">Retirer</button></p>`).join("")||'<p class="mut">Aucun encadreur.</p>';
+      $("#lst").innerHTML=f.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px">${dirTagOrdre(x.ordre)}<b>${esc(x.nom||"")}</b> <span class="mut">${esc(x.email)}</span><br>${esc(ROLE_ENC[x.role])} · ${esc(libPortee(x))} <button class="ko sm" data-d="${esc(x.email)}">Retirer</button></p>`).join("")||'<p class="mut">Aucun encadreur.</p>';
       $("#lst").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{
         if(!confirm("Retirer cet encadreur ?"))return;
         try{await rpc("retirer_encadreur",{p_email:b.dataset.d});a=await rpc("lister_encadreurs",{});rend()}catch(e){note($("#m"),e.message)}
@@ -258,7 +267,7 @@ async function dirEnc(){
         r=r.trim();if(!r)return;
         const c=(/[;\t]/.test(r)?r.split(/[;\t]/):r.split(",")).map(y=>y.trim().replace(/^"|"$/g,""));
         if(!c[0]||c[0].indexOf("@")<0){ign++;return}
-        l.push({email:c[0],nom:c[1]||"",role:/^(IC|IPD)$/i.test(c[2]||"")?"IPD":(c[2]||""),matiere:c[3]||"",commune:c[4]||""});
+        l.push({email:c[0],nom:c[1]||"",role:/^(IC|IPD)$/i.test(c[2]||"")?"IPD":(c[2]||""),matiere:c[3]||"",commune:c[4]||"",ordre:$("#ordE")?$("#ordE").value:""});
       });
       if(!l.length)return note(m,"Rien à enregistrer : aucune ligne avec une adresse e-mail");
       $("#ad").disabled=true;

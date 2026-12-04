@@ -51,7 +51,7 @@ async function dirCol(){
   try{
     const [a,af]=await Promise.all([rest("etablissements?select=id,nom,commune&order=nom"),rest("affectations?select=etablissement_id")]);
     const nbAE={};af.forEach(x=>nbAE[x.etablissement_id]=(nbAE[x.etablissement_id]||0)+1);
-    const off=COLLEGES_OFFICIELS.map(([com,nom])=>({com,nom,k:normNom(nom)}));
+    const off=(typeof dirOfficiels==="function"?dirOfficiels():COLLEGES_OFFICIELS).map(([com,nom])=>({com,nom,k:normNom(nom)}));
     const offK=new Map(off.map(o=>[o.k,o]));
     const dbK=new Map(a.map(x=>[normNom(x.nom),x]));
     const L=off.map(o=>{const d=dbK.get(o.k);return {nom:d?d.nom:o.nom,id:d?d.id:null,commune:d?d.commune:null,comOff:o.com,nb:d?(nbAE[d.id]||0):0,officiel:true}});
