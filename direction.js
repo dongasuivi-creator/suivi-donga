@@ -202,7 +202,7 @@ async function dirAdm(){
     const l=await rpc("lister_administrateurs",{});
     const moi=(sess.email||"").toLowerCase();
     z.innerHTML=`<div class="card"><h3>Ajouter des administrateurs</h3>
-    <p class="mut">Un administrateur a le même accès que la Direction : tableau, communiqués, censeurs, AE et administrateurs. Il se connecte avec son adresse e-mail (code à 6 chiffres) par le bouton « Direction Départementale ». Une ligne par personne : <b>e-mail ; nom</b></p>
+    <p class="mut">Un administrateur a le même accès que la Direction : tableau, communiqués, censeurs, AE et administrateurs. Il se connecte avec son adresse e-mail (code reçu par e-mail) par le bouton « Direction Départementale ». Une ligne par personne : <b>e-mail ; nom</b></p>
     ${DIR.ordre==="TOUS"?`<label>Espace de ces administrateurs</label><select id="ordA"><option value="GENERAL">Enseignement général seulement</option><option value="TECHNIQUE">Enseignement technique seulement</option><option value="TOUS">Tous les enseignements</option></select>`:`<p class="mut">Ils seront administrateurs de l'${esc(LIB_ORDRE[DIR.ordre].toLowerCase())} uniquement.</p>`}
     <textarea id="t" rows="3" placeholder="admin1@gmail.com ; KOFFI Jean&#10;admin2@gmail.com ; ADJO Marie"></textarea>
     <button id="ad">Ajouter</button><div id="m"></div></div>
@@ -237,7 +237,7 @@ async function dirEnc(){
   try{
     let a=await rpc("lister_encadreurs",{});
     z.innerHTML=`<div class="card"><h3>Ajouter des encadreurs</h3>
-    <p class="mut">Ils consultent en lecture seule les points validés et les communiqués de leur périmètre. Ils se connectent avec leur adresse e-mail (code à 6 chiffres) par le bouton « Conseiller pédagogique, Inspecteur ». Une ligne par personne : <b>e-mail ; nom ; rôle ; discipline ; commune</b>.</p>
+    <p class="mut">Ils consultent en lecture seule les points validés et les communiqués de leur périmètre. Ils se connectent avec leur adresse e-mail (code reçu par e-mail) par le bouton « Conseiller pédagogique, Inspecteur ». Une ligne par personne : <b>e-mail ; nom ; rôle ; discipline ; commune</b>.</p>
     <ul class="mut"><li><b>CP</b> : discipline et commune obligatoires (Djougou, Bassila, Copargo, Ouaké).</li><li><b>Inspecteur</b> : discipline obligatoire, toute la Donga.</li><li><b>IC</b> = Inspecteur Coordinateur : ni discipline ni commune, il voit tout.</li></ul>
     <textarea id="t" rows="5" placeholder="cp1@gmail.com ; KOFFI Jean ; CP ; Mathématiques ; Djougou&#10;insp1@gmail.com ; ADJO Marie ; Inspecteur ; PCT&#10;ic@gmail.com ; TOKO Paul ; IC"></textarea>
     ${DIR.ordre==="TOUS"?`<label>Enseignement de ces encadreurs</label><select id="ordE"><option value="GENERAL">Enseignement général</option><option value="TECHNIQUE">Enseignement technique</option></select>`:`<p class="mut">Ils seront encadreurs de l'${esc(LIB_ORDRE[DIR.ordre].toLowerCase())} uniquement.</p>`}

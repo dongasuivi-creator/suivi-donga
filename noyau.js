@@ -213,7 +213,7 @@ function formDefaut(code){
 }
 
 /* ====== Données de référence : un fichier par discipline (donnees/MATHS.js, ...), chargé à la demande ====== */
-const VERSION_SITE="58"
+const VERSION_SITE="59"
 const normDiv=s=>{const t=String(s||"").replace(/\s+/g,"").toUpperCase();return t};;
 const REF_MAT = {};
 function chargerScript(url){
@@ -460,8 +460,8 @@ function connexionRole(role){
   app.innerHTML=`<div class="card">${entete(role==="ae"?"Connexion AE, Censeur ou Directeur":role==="enc"?"Connexion IC, CP ou Inspecteur":"Connexion Direction",true)}
   <label>Votre adresse e-mail</label><input id="em" type="email" autocomplete="email" inputmode="email" placeholder="exemple@gmail.com">
   <button id="go">Recevoir mon code</button><div id="m"></div>
-  <div id="bloc2" style="display:none"><label>Code à 6 chiffres reçu par e-mail</label>
-  <input id="cd" inputmode="numeric" maxlength="8" placeholder="123456"><button class="ok" id="ok">Me connecter</button></div></div>`;
+  <div id="bloc2" style="display:none"><label>Code reçu par e-mail</label>
+  <input id="cd" inputmode="numeric" maxlength="8" placeholder="Code reçu"><button class="ok" id="ok">Me connecter</button></div></div>`;
   lierRetour();
   $("#go").onclick=async()=>{
     const em=$("#em").value.trim().toLowerCase();
@@ -479,7 +479,7 @@ function connexionRole(role){
   };
   $("#ok").onclick=async()=>{
     const em=$("#em").value.trim().toLowerCase(),cd=$("#cd").value.replace(/\D/g,"");
-    if(cd.length<6)return note($("#m"),"Entrez le code à 6 chiffres");
+    if(cd.length<6)return note($("#m"),"Entrez le code reçu par e-mail");
     try{await verifierCode(em,cd);DEMARRER[role]()}
     catch(e){note($("#m"),"Code incorrect ou expiré")}
   };
