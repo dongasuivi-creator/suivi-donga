@@ -269,7 +269,7 @@ async function aeEns(){
     z.querySelectorAll("[data-cadd]").forEach(b=>b.onclick=async()=>{
       const id=b.dataset.cadd,code=z.querySelector('[data-cn="'+id+'"]').value,dv=normDiv(z.querySelector('[data-cd="'+id+'"]').value);
       try{await rest("classes_enseignant",{method:"POST",headers:{Prefer:"return=minimal"},body:{enseignant_id:id,classe_code:code,division:dv}});aeEns()}
-      catch(e){if(String(e.message).includes("duplicate"))return alert("Cette classe est déjà indiquée.");alert(e.message)}
+      catch(e){const m=String(e.message);if(m.includes("duplicate"))return alert("Cette classe est déjà indiquée.");if(m.includes("CLASSE_DEJA_ATTRIBUEE"))return alert("Impossible : "+m.replace(/^.*CLASSE_DEJA_ATTRIBUEE:\s*/,"")+". Une même classe ne peut pas être attribuée à deux enseignants de la même discipline. Retirez-la d'abord à l'autre enseignant.");alert(m)}
     });
     z.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{
       try{await rest("classes_enseignant?id=eq."+b.dataset.cdel,{method:"DELETE",headers:{Prefer:"return=minimal"}});aeEns()}catch(e){alert(e.message)}
