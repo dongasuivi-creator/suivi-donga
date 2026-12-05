@@ -173,7 +173,7 @@ async function dirAes(){
       const q=($("#fq").value||"").toLowerCase(),fc=$("#f-com").value,fm=$("#f-mat").value,fl=$("#f-col").value;
       const f=a.filter(x=>(!q||[x.nom,x.email,x.matiere,NOM_MAT[x.matiere],x.etablissements.nom].join(" ").toLowerCase().includes(q))&&(!fc||x.etablissements.commune===fc)&&(!fm||(NOM_MAT[x.matiere]||x.matiere)===fm)&&(!fl||x.etablissements.nom===fl));
       $("#cnt").textContent="("+(f.length!==a.length?f.length+" sur "+a.length:a.length)+")";
-      $("#lst").innerHTML=f.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px"><b>${esc(x.nom||"")}</b> <span class="mut">${esc(x.email)}${x.whatsapp?" · "+esc(x.whatsapp):""}</span><br>${esc(NOM_MAT[x.matiere]||x.matiere)} – ${esc(x.etablissements.nom)} <button class="ko sm" data-d="${x.id}">Retirer</button></p>`).join("")||'<p class="mut">Aucun AE.</p>';
+      $("#lst").innerHTML=f.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px"><b>${esc(x.nom||"")}</b> <span class="mut">${esc(x.email)}${x.whatsapp?" · "+esc(x.whatsapp):""}</span><br>${esc(NOM_MAT[x.matiere]||x.matiere)} – ${esc(x.etablissements.nom)} ${ctcLiens(x,msgBienvenueAE(x),"Bienvenue")} <button class="ko sm" data-d="${x.id}">Retirer</button></p>`).join("")||'<p class="mut">Aucun AE.</p>';
       $("#lst").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{
         if(!confirm("Retirer cet AE ?"))return;
         try{await rest("affectations?id=eq."+b.dataset.d,{method:"DELETE",headers:{Prefer:"return=minimal"}});a=await rest(SEL);rend()}catch(e){note($("#m"),e.message)}

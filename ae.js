@@ -18,7 +18,7 @@ function aeEcran(){
   const c=AE.cur;
   const tabs=[];
   if(AE.aff.length)tabs.push(["valider","À valider"],["saisir","Saisir pour un collègue"],["ens","Enseignants"],["stats","Statistiques"]);
-  if(AE.cens.some(x=>x.role==="DIRECTEUR"))tabs.push(["suivi","Suivi du collège"]);
+  if(AE.cens.length)tabs.push(["suivi","Suivi du collège"]);
   if(AE.cens.length)tabs.push(["synth","Synthèse mensuelle"],["cstats","Stats du collège"],["merite","Enseignants méritants"]);
   if(AE.cens.length)tabs.push(["aes",AE.cens.some(x=>x.role==="DIRECTEUR")?"AE et censeurs":"AE du collège"]);
   if(AE.aff.length||AE.cens.some(x=>x.role==="DIRECTEUR"))tabs.push(["jou","Journal"]);
@@ -289,7 +289,7 @@ async function donnerCode(id,nom,w,nouveau){
       if(cp&&cp.ok&&cp.copie){await aeEns();const m=$("#m");if(m)m.innerHTML=`<div class="msg good">${esc(nom)} a déjà un code (celui de ses autres collèges ou disciplines). Il utilisera <b>le même code</b> : il n'y a rien à lui envoyer, il choisira le collège après sa connexion.</div>`;return}
     }
     await rpc("definir_code",{p_ens:id,p_code:code});
-    const txt=`Bonjour ${nom}, voici votre accès à la plateforme de suivi de progression (Donga) : numéro ${w}, code personnel ${code}. Ne le partagez pas.`;
+    const txt=msgBienvenueEns(nom,w,code);
     const html=`<div class="msg good">Code de ${esc(nom)} : <b style="font-size:20px">${code}</b><br>Notez-le ou envoyez-le maintenant (il ne sera plus affiché).<br><a href="${lienWA(w,txt)}" target="_blank" rel="noopener"><button class="ok sm">Envoyer par WhatsApp</button></a></div>`;
     if(nouveau){await aeEns();const m=$("#m");if(m)m.innerHTML=html}
     else{const b=$("#cd-"+id);if(b)b.innerHTML=html}

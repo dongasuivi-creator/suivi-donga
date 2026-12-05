@@ -121,7 +121,7 @@ dirSuivi=async function(){
   await _ds();
   try{
     const zz=$("#dsz");if(!zz||!zz.querySelector(".card h3,.card p"))return;
-    const dl=AE.cens.filter(x=>x.role==="DIRECTEUR"),et=dl[Math.min(DS.idx,dl.length-1)],s=parseInt(DS.sem,10);
+    const dl=AE.cens.slice(),et=dl[Math.min(DS.idx,dl.length-1)],s=parseInt(DS.sem,10);
     if(!(s>=1&&s<=45)||!et)return;
     const id=et.etablissement_id;
     const [aff,ens,sou]=await Promise.all([rest("affectations?select=matiere&etablissement_id=eq."+id),rest("enseignants?select=id,nom,matiere&actif=eq.true&etablissement_id=eq."+id+"&order=nom"),rest("soumissions?select=enseignant_id,classe_code,division,statut,matiere&etablissement_id=eq."+id+"&semaine=eq."+s)]);

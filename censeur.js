@@ -19,7 +19,7 @@ async function censAE(){
     <label>Discipline</label><select id="d">${MATIERES.map(m=>`<option>${m}</option>`).join("")}</select>
     <button id="ad">Ajouter cet AE</button><div id="m"></div></div>
     <div class="card"><h3>Mon numéro WhatsApp</h3><div class="row"><input id="mw" inputmode="tel" value="${esc(AE.cens[0].whatsapp||"")}" placeholder="01 97 89 09 52" style="flex:2"><button class="sec" id="svw" style="margin:0">Enregistrer</button></div><div id="mw2"></div></div>
-    <div class="card"><h3>AE de mon collège (${a.length})</h3>${a.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px"><b>${esc(x.matiere)}</b> · ${esc(x.nom||"")} <span class="mut">${esc(x.email)}${x.whatsapp?" · "+esc(x.whatsapp):""}</span> <br>${ctcLiens(x,"Bonjour "+(x.nom||"")+", vous êtes enregistré comme AE sur la plateforme de suivi de progression (Donga). Connectez-vous avec votre e-mail : https://suivi-donga.ddes-donga.workers.dev","Plateforme de suivi – AE")} <button class="ko sm" data-d="${x.id}">Retirer</button></p>`).join("")||'<p class="mut">Aucun AE pour l\'instant.</p>'}</div>`;
+    <div class="card"><h3>AE de mon collège (${a.length})</h3>${a.map(x=>`<p style="border-top:1px solid var(--br);padding-top:6px"><b>${esc(x.matiere)}</b> · ${esc(x.nom||"")} <span class="mut">${esc(x.email)}${x.whatsapp?" · "+esc(x.whatsapp):""}</span> <br>${ctcLiens(x,"Bonjour "+(x.nom||"")+msgBienvenueAE(x),"Plateforme de suivi – AE")} <button class="ko sm" data-d="${x.id}">Retirer</button></p>`).join("")||'<p class="mut">Aucun AE pour l\'instant.</p>'}</div>`;
     if($("#dad"))$("#dad").onclick=async()=>{
       const n=$("#dn").value.trim(),e=$("#de").value.trim().toLowerCase();
       if(n.length<3||!/^\S+@\S+\.\S+$/.test(e))return note($("#dm"),"Nom et e-mail valides obligatoires");
@@ -37,7 +37,7 @@ async function censAE(){
     $("#ad").onclick=async()=>{
       const n=$("#n").value.trim(),e=$("#e").value.trim().toLowerCase();
       if(n.length<3||!/^\S+@\S+\.\S+$/.test(e))return note($("#m"),"Nom et e-mail valides obligatoires");
-      try{await rest("affectations",{method:"POST",headers:{Prefer:"return=minimal"},body:{email:e,nom:n,whatsapp:tel($("#w").value)||null,etablissement_id:$("#ce")?$("#ce").value:ids[0],matiere:$("#d").value}});censAE()}
+      try{await rest("affectations",{method:"POST",headers:{Prefer:"return=minimal"},body:{email:e,nom:n,whatsapp:tel($("#w").value)||null,etablissement_id:$("#ce")?$("#ce").value:ids[0],matiere:$("#d").value}});const nv={nom:n,email:e,whatsapp:tel($("#w").value)||"",matiere:$("#d").value};await censAE();bienvenueApres($("#m"),nv)}
       catch(er){note($("#m"),er.message.includes("duplicate")?"Cet AE est déjà enregistré pour cette discipline":er.message)}
     };
     z.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{
@@ -51,7 +51,7 @@ async function censAE(){
 /* ====== Directeur : suivi du collège ====== */
 let DS={sem:null,idx:0};
 async function dirSuivi(){
-  const z=$("#zone"),dl=AE.cens.filter(x=>x.role==="DIRECTEUR");
+  const z=$("#zone"),dl=AE.cens.slice();
   if(!DS.sem)DS.sem=AE.sem;
   const et=dl[Math.min(DS.idx,dl.length-1)],s=parseInt(DS.sem,10);
   const tete=`<div class="card"><h3>Suivi du collège</h3>${dl.length>1?`<label>Collège</label><select id="dsc">${dl.map((x,i)=>`<option value="${i}" ${i===DS.idx?"selected":""}>${esc(x.etablissements.nom)}</option>`).join("")}</select>`:`<div class="mut">${esc(et.etablissements.nom)}</div>`}
@@ -100,7 +100,7 @@ function dirSuiviPDF(et,s,sou,D){
   let h='<div style="text-align:center;margin-bottom:10px"><div style="font-size:18px;font-weight:700">Point de la semaine '+s+'</div><div style="font-weight:700">'+esc(nom)+'</div><div style="font-size:11px">'+esc(typeof periodeSemaine==="function"?periodeSemaine(s):"")+'</div></div>';
   h+='<table class="te" style="font-size:11px;margin-bottom:10px"><thead><tr>'+["Discipline","Enseignants","Ont envoyé","Validés","À valider"].map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+D.map(d=>'<tr><td>'+esc(d.nom)+'</td><td>'+d.nbE+'</td><td>'+d.env+'</td><td>'+d.val+'</td><td>'+d.att+'</td></tr>').join("")+'</tbody></table>';
   h+='<table class="te" style="font-size:11px"><thead><tr>'+DS_ENT.map(x=>'<th>'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+dsLignes(sou).map(l=>'<tr>'+l.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
-  h+='<div class="sign"><div>Établi par<br>'+esc(sess.email)+'</div><div>Le Directeur</div></div>';
+  h+='<div class="sign"><div>Établi par<br>'+esc(sess.email)+'</div><div>'+(AE.cens.some(x=>x.role==="DIRECTEUR")?"Le Directeur":"Le Censeur")+'</div></div>';
   $("#rapport").innerHTML=h;
   const st=document.createElement("style");st.id="pg-land";st.textContent="@page{size:A4 "+orientAuto()+";margin:10mm}";document.head.appendChild(st);
   const ancien=document.title;document.title="Point-"+slug(nom)+"-S"+s;
