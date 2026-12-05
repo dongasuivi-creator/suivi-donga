@@ -20,15 +20,15 @@ aeEns=async function(){
   try{
     const c=AE.cur,z=$("#zone");
     const [cls,ens]=await Promise.all([
-      rest(`classes_enseignant?select=enseignant_id,classe_code,division&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`),
+      rest(`classes_enseignant?select=enseignant_id,classe_code,division,classe_formulaire&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`),
       rest(`enseignants?select=id,nom&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`)]);
     const nom={};ens.forEach(e=>nom[e.id]=e.nom);
-    const pris={};cls.forEach(x=>{pris[x.classe_code+"|"+normDiv(x.division)]={id:x.enseignant_id,nom:nom[x.enseignant_id]||"un collègue"}});
+    const pris={};cls.forEach(x=>{pris[cleDecl(x)]={id:x.enseignant_id,nom:nom[x.enseignant_id]||"un collègue"}});
     const marque=id=>{
       const sn=z.querySelector('[data-cn="'+id+'"]'),sd=z.querySelector('[data-cd="'+id+'"]');if(!sn||!sd)return;
       [...sd.options].forEach(o=>{
         if(!o.dataset.t)o.dataset.t=o.textContent;
-        const p=pris[sn.value+"|"+normDiv(o.value)];
+        const p=pris["F|"+sn.value+"|"+normDiv(o.value)];
         if(p&&p.id!==id){o.disabled=true;o.textContent=o.dataset.t+" — déjà : "+p.nom}
         else{o.disabled=false;o.textContent=o.dataset.t}
       });
@@ -44,14 +44,14 @@ carteSans=function(ens,rows,cls,s,mat){
   const h=_carteSans(ens,rows,cls,s,mat);
   if(!h)return h;
   try{
-    const envoye=new Set(rows.filter(r=>r.statut!=="rejete").map(r=>r.enseignant_id+"|"+r.classe_code+"|"+normDiv(r.division)));
+    const envoye=cleEnv(rows);
     const aEnv=new Set(rows.map(r=>r.enseignant_id));
     const L=[];
     ens.forEach(e=>{
       const dec=cls.filter(x=>x.enseignant_id===e.id);
       if(!dec.length){if(!aEnv.has(e.id))L.push(e.nom);return}
-      const m=dec.filter(x=>!envoye.has(e.id+"|"+x.classe_code+"|"+normDiv(x.division)));
-      if(m.length)L.push(e.nom+" ("+m.map(x=>clsLibAE(mat,x.classe_code,x.division)).join(", ")+")");
+      const m=dec.filter(x=>!envoye.has(e.id+"|"+cleDecl(x)));
+      if(m.length)L.push(e.nom+" ("+m.map(x=>clsLib2(mat,x)).join(", ")+")");
     });
     if(!L.length)return h;
     const j=new Date().getDay(),tard=(j===4||j===5||j===6||j===0);

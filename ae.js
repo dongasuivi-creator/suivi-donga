@@ -53,7 +53,7 @@ async function aeValider(){
     const [rows,ens,cls]=await Promise.all([
       rest(`soumissions?select=*,enseignants(nom,matricule)&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&semaine=eq.${s}&order=statut,classe_formulaire`),
       rest(`enseignants?select=id,nom,matricule,whatsapp&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&actif=eq.true&order=nom`),
-      rest(`classes_enseignant?select=enseignant_id,classe_code,division&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`).catch(()=>[])]);
+      rest(`classes_enseignant?select=enseignant_id,classe_code,division,classe_formulaire&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`).catch(()=>[])]);
     await chargerMat(c.matiere);
     const aveccpt=new Set(rows.map(r=>r.enseignant_id));
     const sans=ens.filter(e=>!aveccpt.has(e.id));
@@ -98,17 +98,36 @@ async function aeValider(){
 /* ---- v60 : classes de chaque enseignant + relance classe par classe ---- */
 const clsNomAE=(mat,code)=>{const x=listeClasses(mat).find(y=>y.code===code);return x?x.nom:code};
 const clsLibAE=(mat,code,dv)=>clsNomAE(mat,code)+(dv?" "+dv:"");
+/* v69 : une classe = une série précise (2nde A2, 2nde B...) */
+const clsLib2=(mat,x)=>x.classe_formulaire?x.classe_formulaire+(x.division?" "+x.division:""):clsLibAE(mat,x.classe_code,x.division);
+const cleDecl=x=>x.classe_formulaire?"F|"+x.classe_formulaire+"|"+normDiv(x.division):"C|"+x.classe_code+"|"+normDiv(x.division);
+const cleEnv=rows=>{const s=new Set();rows.filter(r=>r.statut!=="rejete").forEach(r=>{s.add(r.enseignant_id+"|C|"+r.classe_code+"|"+normDiv(r.division));if(r.classe_formulaire)s.add(r.enseignant_id+"|F|"+r.classe_formulaire+"|"+normDiv(r.division))});return s};
+const PREF_FORM={"6ème":"6E","5ème":"5E","4ème":"4E","3ème":"3E"};
+function optsForm(mat){
+  const niv=listeClasses(mat)||[];if(!niv.length)return FORM_CLASSES;
+  const pre=f=>PREF_FORM[f]||(f.indexOf("2nde")===0?"2NDE":f.indexOf("1ère")===0?"1ERE":"TLE");
+  const r=FORM_CLASSES.filter(f=>{const L=niv.filter(x=>x.code.indexOf(pre(f))===0);if(!L.length)return false;const ser=f.split(" ")[1]||"";
+    if(ser==="STT"||ser==="STI")return L.some(x=>(x.code.split("_")[1]||"").indexOf("ST")>=0);return true});
+  return r.length?r:FORM_CLASSES;
+}
+function progCode(mat,fc){
+  if(PREF_FORM[fc])return PREF_FORM[fc];
+  const niv=listeClasses(mat)||[],pre=fc.indexOf("2nde")===0?"2NDE":fc.indexOf("1ère")===0?"1ERE":"TLE";
+  const ser=(fc.split(" ")[1]||"").replace("A2","A"),L=niv.filter(x=>x.code.indexOf(pre)===0);
+  const m=L.find(x=>(x.code.split("_")[1]||"").indexOf(ser)>=0);
+  return (m||L[0]||{code:pre}).code;
+}
 function msgRelance(nom,s,libs){
   return "Mr/Mme "+nom+", merci d'envoyer votre point de progression de la semaine "+s+(libs&&libs.length?" pour "+(libs.length>1?"les classes":"la classe")+" : "+libs.join(", "):"")+" sur la plateforme : "+SITE_URL+"\nPensez à cocher aussi toutes les séquences déjà exécutées, pas seulement celles de cette semaine. Merci.";
 }
 function carteSans(ens,rows,cls,s,mat){
-  const envoye=new Set(rows.filter(r=>r.statut!=="rejete").map(r=>r.enseignant_id+"|"+r.classe_code+"|"+normDiv(r.division)));
+  const envoye=cleEnv(rows);
   const aEnvoye=new Set(rows.map(r=>r.enseignant_id));
   const L=[];
   ens.forEach(e=>{
     const dec=cls.filter(x=>x.enseignant_id===e.id);
     if(!dec.length){if(!aEnvoye.has(e.id))L.push({e,dec:false,manq:[]});return}
-    const manq=dec.filter(x=>!envoye.has(e.id+"|"+x.classe_code+"|"+normDiv(x.division)));
+    const manq=dec.filter(x=>!envoye.has(e.id+"|"+cleDecl(x)));
     if(manq.length)L.push({e,dec:true,manq,tout:manq.length===dec.length&&!aEnvoye.has(e.id)});
   });
   if(!L.length)return "";
@@ -116,7 +135,7 @@ function carteSans(ens,rows,cls,s,mat){
   return `<div class="card"><h3>Sans point cette semaine</h3>
   <p class="mut">Les classes de chaque collègue se renseignent dans l'onglet « Enseignants ».</p>
   ${L.map(({e,dec,manq})=>{
-    const libs=manq.map(x=>clsLibAE(mat,x.classe_code,x.division));
+    const libs=manq.map(x=>clsLib2(mat,x));
     return `<div style="padding:8px 0;border-top:1px solid var(--br)"><b>${esc(e.nom)}</b> ${aEnvoye.has(e.id)?'<span class="mut">a déjà envoyé d\'autres classes</span>':`<span class="mut" data-der="${e.id}"></span>`}<br>
     ${dec?manq.map((x,i)=>`<div style="margin:4px 0">• ${esc(libs[i])} ${bt(e,[libs[i]],"Relancer pour cette classe")}</div>`).join(""):'<span class="mut">Classes non renseignées</span><br>'}
     <button class="sec sm" data-saisir="${e.id}">Saisir pour lui</button> ${bt(e,dec?libs:[],dec&&manq.length>1?"Relancer pour toutes ("+manq.length+")":"Relancer")}</div>`}).join("")}</div>`;
@@ -223,12 +242,12 @@ async function aeEns(){
     const ens=await rest(`enseignants?select=id,nom,matricule,whatsapp,email&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&actif=eq.true&order=nom`);
     await chargerMat(c.matiere);await nbgCharger("ae");
     let cls=[],okCls=true;
-    try{cls=await rest(`classes_enseignant?select=id,enseignant_id,classe_code,division&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&order=classe_code,division`)}catch(e){okCls=false}
+    try{cls=await rest(`classes_enseignant?select=id,enseignant_id,classe_code,division,classe_formulaire&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&order=classe_code,division`)}catch(e){okCls=false}
     const niv=listeClasses(c.matiere);
     const blocCl=e=>!okCls?"":`<div style="margin-top:6px"><div class="mut">Classes tenues :</div>
-      ${cls.filter(x=>x.enseignant_id===e.id).map(x=>`<button class="sec sm" type="button" data-cdel="${x.id}" title="Retirer cette classe">${esc(clsLibAE(c.matiere,x.classe_code,x.division))} ✕</button>`).join("")||'<span class="mut">aucune renseignée</span>'}
-      <div class="row" style="align-items:center;margin-top:4px"><div style="flex:2"><select data-cn="${e.id}">${niv.map(x=>`<option value="${esc(x.code)}">${esc(x.nom)}</option>`).join("")}</select></div>
-      <div style="flex:1"><select data-cd="${e.id}">${niv.length?nbgOpts(niv[0].code,""):""}</select></div>
+      ${cls.filter(x=>x.enseignant_id===e.id).map(x=>`<button class="sec sm" type="button" data-cdel="${x.id}" title="Retirer cette classe">${esc(clsLib2(c.matiere,x))} ✕</button>`).join("")||'<span class="mut">aucune renseignée</span>'}
+      <div class="row" style="align-items:center;margin-top:4px"><div style="flex:2"><select data-cn="${e.id}">${optsForm(c.matiere).map(f=>`<option>${esc(f)}</option>`).join("")}</select></div>
+      <div style="flex:1"><select data-cd="${e.id}">${niv.length?nbgOpts(progCode(c.matiere,optsForm(c.matiere)[0]),""):""}</select></div>
       <div style="flex:0 0 auto"><button class="sec sm" type="button" data-cadd="${e.id}">+ Classe</button></div></div></div>`;
     z.innerHTML=`<div class="card"><h3>Ajouter un collègue</h3>
     <button class="sec" id="rec" type="button">📋 Choisir dans le recensement</button><div id="recz"></div>
@@ -265,10 +284,10 @@ async function aeEns(){
         await donnerCode(r[0].id,n,w,true);
       }catch(e){note($("#m"),e.message.includes("duplicate")?"Ce matricule ou ce numéro existe déjà":e.message)}
     };
-    z.querySelectorAll("[data-cn]").forEach(sel=>sel.onchange=()=>{const d=z.querySelector('[data-cd="'+sel.dataset.cn+'"]');d.innerHTML=nbgOpts(sel.value,"")});
+    z.querySelectorAll("[data-cn]").forEach(sel=>sel.onchange=()=>{const d=z.querySelector('[data-cd="'+sel.dataset.cn+'"]');d.innerHTML=nbgOpts(progCode(c.matiere,sel.value),"")});
     z.querySelectorAll("[data-cadd]").forEach(b=>b.onclick=async()=>{
-      const id=b.dataset.cadd,code=z.querySelector('[data-cn="'+id+'"]').value,dv=normDiv(z.querySelector('[data-cd="'+id+'"]').value);
-      try{await rest("classes_enseignant",{method:"POST",headers:{Prefer:"return=minimal"},body:{enseignant_id:id,classe_code:code,division:dv}});aeEns()}
+      const id=b.dataset.cadd,fc=z.querySelector('[data-cn="'+id+'"]').value,code=progCode(c.matiere,fc),dv=normDiv(z.querySelector('[data-cd="'+id+'"]').value);
+      try{await rest("classes_enseignant",{method:"POST",headers:{Prefer:"return=minimal"},body:{enseignant_id:id,classe_code:code,division:dv,classe_formulaire:fc}});aeEns()}
       catch(e){const m=String(e.message);if(m.includes("duplicate"))return alert("Cette classe est déjà indiquée.");if(m.includes("CLASSE_DEJA_ATTRIBUEE"))return alert("Impossible : "+m.replace(/^.*CLASSE_DEJA_ATTRIBUEE:\s*/,"")+". Une même classe ne peut pas être attribuée à deux enseignants de la même discipline. Retirez-la d'abord à l'autre enseignant.");alert(m)}
     });
     z.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{

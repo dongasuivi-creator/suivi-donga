@@ -105,15 +105,15 @@ function plusSuiviGroupe(zz,s,nomEtab,D){
   $("#mgc").onclick=async()=>{try{await navigator.clipboard.writeText(txt)}catch(e){$("#mgt").select();document.execCommand("copy")}$("#mgc").textContent="Copié ✔"};
 }
 async function plusSuiviClasses(zz,id,s,sou,ens,mats){
-  let cls=[];try{cls=await rest("classes_enseignant?select=enseignant_id,classe_code,division&etablissement_id=eq."+id)}catch(e){return}
+  let cls=[];try{cls=await rest("classes_enseignant?select=enseignant_id,classe_code,division,classe_formulaire&etablissement_id=eq."+id)}catch(e){return}
   for(const m of mats){try{await chargerMat(m)}catch(e){}}
   const nomCl=(m,code)=>{const x=(listeClasses(m)||[]).find(y=>y.code===code);return x?x.nom:code};
-  const env=new Set(sou.filter(x=>x.statut!=="rejete").map(x=>x.enseignant_id+"|"+x.classe_code+"|"+String(x.division||"").toUpperCase()));
+  const env=cleEnv(sou);
   const c=document.createElement("div");c.className="card";
   c.innerHTML="<h3>Enseignants et leurs classes</h3><p class=\"mut\">✔ point envoyé cette semaine · ✖ point manquant. Les classes sont renseignées par l'AE.</p>"+
     mats.map(m=>{const E=ens.filter(x=>x.matiere===m);if(!E.length)return"";
       return `<p><b>${esc(NOM_MAT[m]||m)}</b></p>`+E.map(e=>{const dec=cls.filter(x=>x.enseignant_id===e.id);
-        return `<p style="margin:2px 0 2px 8px">${esc(e.nom)} : `+(dec.length?dec.map(x=>(env.has(e.id+"|"+x.classe_code+"|"+String(x.division||"").toUpperCase())?"✔ ":"✖ ")+esc(nomCl(m,x.classe_code)+(x.division?" "+x.division:""))).join(" · "):'<span class="mut">classes non renseignées</span>')+"</p>"}).join("")}).join("");
+        return `<p style="margin:2px 0 2px 8px">${esc(e.nom)} : `+(dec.length?dec.map(x=>(env.has(e.id+"|"+cleDecl(x))?"✔ ":"✖ ")+esc(x.classe_formulaire?clsLib2(m,x):nomCl(m,x.classe_code)+(x.division?" "+x.division:""))).join(" · "):'<span class="mut">classes non renseignées</span>')+"</p>"}).join("")}).join("");
   zz.appendChild(c);
 }
 const _ds=dirSuivi;
