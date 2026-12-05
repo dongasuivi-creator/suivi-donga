@@ -213,7 +213,7 @@ function formDefaut(code){
 }
 
 /* ====== Données de référence : un fichier par discipline (donnees/MATHS.js, ...), chargé à la demande ====== */
-const VERSION_SITE="67"
+const VERSION_SITE="68"
 const normDiv=s=>{const t=String(s||"").replace(/\s+/g,"").toUpperCase();return t};;
 const REF_MAT = {};
 function chargerScript(url){
@@ -442,6 +442,10 @@ function accueil(){
   <button class="big b3" id="a-dir">${ic("🏛️","#2c5a45")}<span><b>Direction Départementale</b><small>Tableaux de synthèse</small></span></button>
   <button class="big b4" id="a-enc">${ic("🎓","#574a22")}<span><b>IC, Conseiller pédagogique, Inspecteur</b><small>Consulter les points, publier (IC)</small></span></button>
   </div>
+  <div class="card"><h3>📘 Guides à télécharger</h3>
+  <p class="mut">Pas à pas, avec des captures d'écran. Gratuits, à lire sur téléphone.</p>
+  <a href="guides/Guide-Enseignants-et-AE-Suivi-hebdomadaire.pdf" target="_blank" rel="noopener" download><button class="sec" type="button">📘 Guide de l'enseignant et de l'AE</button></a>
+  <a href="guides/Guide-Censeurs-Directeurs-Suivi-hebdomadaire.pdf" target="_blank" rel="noopener" download><button class="sec" type="button">📘 Guide du censeur et du directeur</button></a></div>
   <div class="card"><h3>Envoyez votre point en 2 minutes</h3>
   <p class="mut">Depuis votre téléphone : choisissez votre classe, cochez les notions traitées, le calcul se fait tout seul.</p>
   <img class="etimg" src="images/apercu.jpg" alt="Écran de l'application sur téléphone" loading="lazy" width="320" style="max-width:300px"></div>
