@@ -55,6 +55,10 @@ async function aeValider(){
       rest(`enseignants?select=id,nom,matricule,whatsapp&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}&actif=eq.true&order=nom`),
       rest(`classes_enseignant?select=enseignant_id,classe_code,division,classe_formulaire&etablissement_id=eq.${c.etablissement_id}&matiere=eq.${c.matiere}`).catch(()=>[])]);
     await chargerMat(c.matiere);
+    { // points d'une classe retirée à l'enseignant : ignorés (classe ajoutée par erreur)
+      const dec=new Map();cls.forEach(x=>{if(!dec.has(x.enseignant_id))dec.set(x.enseignant_id,[]);dec.get(x.enseignant_id).push(x)});
+      for(let i=rows.length-1;i>=0;i--){const r=rows[i],L=dec.get(r.enseignant_id);
+        if(L&&!L.some(x=>(x.classe_code===r.classe_code&&normDiv(x.division)===normDiv(r.division))||(x.classe_formulaire&&x.classe_formulaire===r.classe_formulaire&&normDiv(x.division)===normDiv(r.division))))rows.splice(i,1)} }
     const aveccpt=new Set(rows.map(r=>r.enseignant_id));
     const sans=ens.filter(e=>!aveccpt.has(e.id));
     const att=rows.filter(r=>r.statut==="en_attente");
