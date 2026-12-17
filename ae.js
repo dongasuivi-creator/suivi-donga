@@ -291,7 +291,15 @@ async function aeEns(){
       catch(e){const m=String(e.message);if(m.includes("duplicate"))return alert("Cette classe est déjà indiquée.");if(m.includes("CLASSE_DEJA_ATTRIBUEE"))return alert("Impossible : "+m.replace(/^.*CLASSE_DEJA_ATTRIBUEE:\s*/,"")+". Une même classe ne peut pas être attribuée à deux enseignants de la même discipline. Retirez-la d'abord à l'autre enseignant.");alert(m)}
     });
     z.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{
-      try{await rest("classes_enseignant?id=eq."+b.dataset.cdel,{method:"DELETE",headers:{Prefer:"return=minimal"}});aeEns()}catch(e){alert(e.message)}
+      const x=cls.find(y=>String(y.id)===String(b.dataset.cdel));
+      try{
+        let n=0;
+        if(x){try{const r=await rpc("points_classe_retiree",{p_ens:x.enseignant_id,p_code:x.classe_code,p_div:x.division||"",p_suppr:false});n=(r&&r.n)||0}catch(_){}}
+        await rest("classes_enseignant?id=eq."+b.dataset.cdel,{method:"DELETE",headers:{Prefer:"return=minimal"}});
+        if(n>0&&confirm("Cette classe avait "+n+" point(s) déjà envoyé(s). Les supprimer aussi du point du collège ?\n\nOK = supprimer (classe ajoutée par erreur)\nAnnuler = les garder"))
+          await rpc("points_classe_retiree",{p_ens:x.enseignant_id,p_code:x.classe_code,p_div:x.division||"",p_suppr:true});
+        aeEns();
+      }catch(e){alert(e.message)}
     });
     z.querySelectorAll("[data-code]").forEach(b=>b.onclick=()=>donnerCode(b.dataset.code,b.dataset.n,b.dataset.w,false));
     z.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
