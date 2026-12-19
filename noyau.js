@@ -213,7 +213,7 @@ function formDefaut(code){
 }
 
 /* ====== Données de référence : un fichier par discipline (donnees/MATHS.js, ...), chargé à la demande ====== */
-const VERSION_SITE="77"
+const VERSION_SITE="78"
 const normDiv=s=>{const t=String(s||"").replace(/\s+/g,"").toUpperCase();return t};;
 const REF_MAT = {};
 function chargerScript(url){
@@ -292,7 +292,7 @@ function composantCoches(o){
   <div id="ckw">${cours.map(s=>`<details data-w="${s.id}"><summary id="sm-${s.id}"></summary>
     ${s.sa?`<div class="sa">${esc(s.sa)}</div>`:""}
     ${s.items.length?`<ul>${s.items.map((it,i)=>`<li><input type="checkbox" id="ck-${s.id}-${i}" data-w="${s.id}" data-i="${i}" ${Array.isArray(C[s.id])&&C[s.id][i]?"checked":""}><label for="ck-${s.id}-${i}">${esc(it)}</label></li>`).join("")}</ul>`:'<p class="mut" style="padding:6px 12px">Aucun contenu renseigné pour cette semaine.</p>'}</details>`).join("")}</div>
-  <div class="card"><label>Motif (obligatoire en cas de retard)</label><textarea id="ckmo" rows="2">${esc(o.motif||"")}</textarea><button class="ok" id="cks">${esc(o.bouton||"Enregistrer")}</button><div id="ckm"></div></div></div>`;
+  <div class="card"><label>Motif (obligatoire si le réalisé est en dessous du prévu)</label><textarea id="ckmo" rows="2">${esc(o.motif||"")}</textarea><button class="ok" id="cks">${esc(o.bouton||"Enregistrer")}</button><div id="ckm"></div></div></div>`;
   let cur=null;
   function calc(){
     const sais={};cours.forEach(s=>{const n=nb(s.id);sais[s.id]=(n>0&&s.items.length&&typeof s.prevu==="number")?round1(n/s.items.length*s.prevu):null});
@@ -318,7 +318,7 @@ function composantCoches(o){
   $("#ckd").onchange=e=>{if(e.target.value){date=e.target.value;calc()}};
   $("#cks").onclick=()=>{
     const mo=$("#ckmo").value.trim();
-    if((cur.ev.statut==="retard"||cur.ev.statut==="non_commence")&&!mo)return note($("#ckm"),"Indiquez le motif du retard");
+    if((cur.ev.statut==="retard"||cur.ev.statut==="non_commence"||cur.ev.ecart<0)&&!mo)return note($("#ckm"),"Indiquez le motif : le réalisé est en dessous du prévu");
     o.onSave({semaine:cur.sem,date,prevu:cur.prev,realise:cur.real,ecart:cur.ev.ecart,etat:cur.ev.statut,motif:mo,coches:C});
   };
 }

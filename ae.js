@@ -90,7 +90,7 @@ async function aeValider(){
       $("#sv-"+r.id).onclick=async()=>{
         const pv=num($("#p-"+r.id).value),rl=num($("#r-"+r.id).value),mo=$("#mo-"+r.id).value.trim();
         if(pv==null||rl==null||pv<0||pv>100||rl<0||rl>100)return note($("#m"),"Taux entre 0 et 100");
-        const et=evaluerStatut(pv,rl);if((et.statut==="retard"||et.statut==="non_commence")&&!mo)return note($("#m"),"Motif obligatoire en cas de retard");
+        const et=evaluerStatut(pv,rl);if((et.statut==="retard"||et.statut==="non_commence"||et.ecart<0)&&!mo)return note($("#m"),"Motif obligatoire : le réalisé est en dessous du prévu");
         try{await dvAppliquer(r);await rest("soumissions?id=eq."+r.id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:{taux_prevu:pv,taux_realise:rl,ecart:et.ecart,etat:et.statut,motif:mo,statut:"valide"}});aeValider()}
         catch(e){note($("#m"),e.message)}
       };
