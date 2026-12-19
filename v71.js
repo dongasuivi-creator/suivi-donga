@@ -1,6 +1,6 @@
 /* v71 : Point du département — établissements ayant renseigné, par discipline */
 const DPT_ESG=[["ALLEMAND","ALLEMAND","Allemand"],["ANGLAIS","ANGLAIS","Anglais"],["ECONOMIE","ECONOMIE","Économie"],["EPS","EPS","EPS"],["ESPAGNOL","ESPAGNOL","Espagnol"],["FRANCAIS","FRANCAIS","Français"],["HG","HIST-GEO","Histoire-Géo"],["MATHS","MATHEMATIQUES","Mathématiques"],["PCT","PCT","PCT"],["PHILO","PHILOSOPHIE","Philosophie"],["SVT","SVT","SVT"]];
-const DPT_TECH=DPT_ESG.concat([["STI","STI","STI"],["STA","STA","STA"],["STT","STT","STT"]]);
+const DPT_TECH_OLD=DPT_ESG.concat([["STI","STI","STI"],["STA","STA","STA"],["STT","STT","STT"],["MATHAPP","MATHS APPLIQUEES","Maths appliquées"],["ELEC","ELECTROTECHNIQUE / ELECTRONIQUE","Électrotechnique"],["GCIVIL","GENIE CIVIL","Génie civil"],["SECRET","SECRETARIAT","Secrétariat"],["COMPTA","COMPTABILITE","Comptabilité"],["DROIT","DROIT","Droit"],["IMI","IMI + INFORMATIQUE","IMI + Informatique"],["HOTEL","HOTELLERIE ET RESTAURATION","Hôtellerie"]]);
 const _dirEcran71=dirEcran;
 dirEcran=function(){
   _dirEcran71();
@@ -28,11 +28,11 @@ function dptCalc(L,off,cols){
 const dptPct=(n,N)=>N?Math.round(100*n/N)+"%":"0%";
 async function dirParDisc(){
   const z=$("#zone");
-  const P=DIR.dpt=DIR.dpt||{type:DIR.ordre==="TECHNIQUE"?"EFTP":"ESG",val:"0"};
-  if(DIR.ordre==="TECHNIQUE")P.type="EFTP";else if(DIR.ordre==="GENERAL")P.type="ESG";
+  const P=DIR.dpt=DIR.dpt||{type:"ESG",val:"0"};
+  P.type="ESG";
   z.innerHTML=`<div class="card"><h3>Point du département par discipline</h3><p class="mut">Pour chaque discipline, la liste des établissements qui ont renseigné au moins un point cette semaine.</p>
   <label>Semaine n°</label><div class="row"><input id="s" inputmode="numeric" value="${esc(DIR.sem)}" style="flex:2"><button id="oks" class="sec" style="margin:0">Afficher</button></div>
-  ${DIR.ordre==="TOUS"?`<label>Enseignement</label><select id="ty"><option value="ESG" ${P.type==="ESG"?"selected":""}>Enseignement général (ESG)</option><option value="EFTP" ${P.type==="EFTP"?"selected":""}>Enseignement technique (EFTP)</option></select>`:""}
+  
   <label>Points pris en compte</label><select id="va"><option value="0" ${P.val==="0"?"selected":""}>Tous les points envoyés</option><option value="1" ${P.val==="1"?"selected":""}>Points validés par les AE seulement</option></select>
   <div id="res"></div></div>`;
   const go=()=>{DIR.sem=$("#s").value;semSauve(DIR.sem);if($("#ty"))P.type=$("#ty").value;P.val=$("#va").value;charge()};
@@ -45,7 +45,7 @@ async function dirParDisc(){
     try{
       const r=await rpc("point_departement",{p_semaine:s,p_valides:P.val==="1"});
       if(r&&r.ok===false)throw new Error(r.message||"Erreur");
-      const off=P.type==="EFTP"?OFFICIELS_TECH:COLLEGES_OFFICIELS,cols=P.type==="EFTP"?DPT_TECH:DPT_ESG;
+      const off=COLLEGES_OFFICIELS,cols=DPT_ESG;
       const D=dptCalc(r.liste||[],off,cols);D.s=s;D.type=P.type;D.val=P.val==="1";
       DIR.dptD=D;
       const h=dptHTML(D);
