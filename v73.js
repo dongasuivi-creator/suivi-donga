@@ -80,6 +80,7 @@ async function fmPrepare(c,s,cle){
         $("#fme").disabled=true;
         await fetch("https://docs.google.com/forms/d/e/"+fmId()+"/formResponse",{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:P.toString()});
         try{localStorage.setItem("fm_contact",t);localStorage.setItem(cle,new Date().toLocaleString("fr-FR"))}catch(_){}
+        try{await rpc("enregistrer_envoi",{p_semaine:parseInt(s,10),p_etab:c.etablissement_id,p_matiere:c.matiere,p_contact:t,p_par:"ae"})}catch(_){}
         zz.innerHTML='<div class="msg ok">Envoyé au formulaire du département. Google ne confirme pas la réception à l\'application : demandez au responsable du formulaire de vérifier votre première réponse.</div>';
       }catch(e){$("#fme").disabled=false;note(m,"Envoi impossible : "+e.message+" (connexion ?)")}
     };
