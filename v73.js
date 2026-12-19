@@ -56,10 +56,10 @@ async function fmPrepare(c,s,cle){
     const L=a=>a.join(", ");
     zz.innerHTML=`<div class="card" style="background:#f6f8fb">
     <p><b>${esc(fmEtab(nom))}</b> · ${esc(FM_MAT[c.matiere])} · Semaine N°${s} · ${K.n} point(s) validé(s)</p>
-    <table class="te" style="font-size:12px"><tbody>
-    <tr><td>Taux d'exécution prévu</td><td><b>${fmTxt(K.prevu)} %</b></td></tr>
-    <tr><td>Taux le plus bas</td><td><b>${fmTxt(K.bas)} %</b> · examen : ${esc(L(K.basC.ex))} · intermédiaire : ${esc(L(K.basC.inn))}</td></tr>
-    <tr><td>Taux le plus haut</td><td><b>${fmTxt(K.haut)} %</b> · examen : ${esc(L(K.hautC.ex))} · intermédiaire : ${esc(L(K.hautC.inn))}</td></tr></tbody></table>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px;margin:8px 0;word-break:break-word">
+    <div class="mut">Taux d'exécution prévu</div><div><b>${fmTxt(K.prevu)} %</b></div>
+    <div class="mut">Taux le plus bas</div><div><b>${fmTxt(K.bas)} %</b><br>examen : ${esc(L(K.basC.ex))}<br>intermédiaire : ${esc(L(K.basC.inn))}</div>
+    <div class="mut">Taux le plus haut</div><div><b>${fmTxt(K.haut)} %</b><br>examen : ${esc(L(K.hautC.ex))}<br>intermédiaire : ${esc(L(K.hautC.inn))}</div></div>
     ${K.hors?`<p class="mut">${K.hors} point(s) d'une classe absente du formulaire (ex. 6ème–3ème, 2nde–Tle) ne sont pas comptés dans les classes.</p>`:""}
     <label>Nom et prénom de l'animateur</label><input id="fmn" value="${esc(c.nom||"")}">
     <label>Contact (WhatsApp)</label><input id="fmc" inputmode="tel" value="${esc(contact)}">
