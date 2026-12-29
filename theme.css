@@ -1,0 +1,66 @@
+/* v79 — Thème « bulles bleu marine » : se superpose au style de base, ne touche pas à l'impression des rapports */
+:root{--p:#1e4fb0;--bg:#07173a;--sec:#e6edfb;--br:#d3dcf0;--ok:#1f7a5c;--ko:#b4474f;--v:#4a55b8;--warn:#a87414;--navy:#0a1f4a;--navy2:#123a86;--glow:#4f8dff}
+html{background:#06132f}
+body{background:linear-gradient(170deg,#06132f 0%,#0a2152 45%,#0e3478 100%) fixed;min-height:100vh;position:relative}
+/* bulles flottantes en arrière-plan */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.9;
+ background:
+  radial-gradient(circle at 12% 88%,rgba(120,180,255,.20) 0 34px,transparent 36px),
+  radial-gradient(circle at 82% 78%,rgba(120,180,255,.14) 0 60px,transparent 62px),
+  radial-gradient(circle at 30% 62%,rgba(160,210,255,.12) 0 22px,transparent 24px),
+  radial-gradient(circle at 90% 38%,rgba(120,180,255,.16) 0 28px,transparent 30px),
+  radial-gradient(circle at 8% 30%,rgba(160,210,255,.13) 0 48px,transparent 50px),
+  radial-gradient(circle at 60% 94%,rgba(160,210,255,.12) 0 18px,transparent 20px),
+  radial-gradient(circle at 55% 18%,rgba(120,180,255,.10) 0 40px,transparent 42px);
+ animation:bulles 26s ease-in-out infinite alternate}
+@keyframes bulles{from{transform:translateY(0)}to{transform:translateY(-38px)}}
+header,#bandeau,main,footer{position:relative;z-index:1}
+header{background:linear-gradient(135deg,#0a1f4a,#143f94);border-bottom:0;border-radius:0 0 30px 30px;padding:16px 18px 20px;box-shadow:0 10px 30px rgba(0,10,40,.5),inset 0 -2px 0 rgba(255,255,255,.12)}
+header h1{letter-spacing:.2px}
+#bandeau{background:rgba(255,243,204,.95);margin:10px 12px 0;border:0;border-radius:99px;box-shadow:0 6px 18px rgba(0,10,40,.35)}
+main{padding-top:10px}
+/* cartes = grosses bulles claires */
+.card{background:radial-gradient(circle at 12% 0%,#fff 0,#f4f8ff 55%,#eaf1fd 100%);border:1px solid rgba(255,255,255,.7);border-radius:28px;padding:18px;box-shadow:0 14px 34px rgba(0,10,40,.38),inset 0 2px 0 #fff}
+h2{color:#eaf2ff}
+.card h2,.card h3{color:#0c2a63}
+main>.mut,main>.pill,main>p{color:#c7d8f5}
+footer{color:#9db6e0}footer a{color:#cfe0ff}
+/* boutons en pilules */
+button{border-radius:99px;padding:12px 20px;background:linear-gradient(135deg,#2a63cf,#12357e);box-shadow:0 6px 14px rgba(8,30,90,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,box-shadow .15s}
+button:active{transform:scale(.97)}
+button.sec{background:linear-gradient(135deg,#f2f6ff,#dde7fa);color:#10306e;box-shadow:0 4px 10px rgba(8,30,90,.18),inset 0 1px 0 #fff}
+button.ok{background:linear-gradient(135deg,#2a9d77,#16664d)}
+button.ko{background:linear-gradient(135deg,#d0606a,#8f2f38)}
+button.v{background:linear-gradient(135deg,#6272e0,#3a43a0)}
+/* grandes entrées de l'accueil : bulles brillantes */
+.big{border-radius:34px;padding:16px 18px;position:relative;overflow:hidden;box-shadow:0 14px 28px rgba(0,10,40,.45),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -8px 18px rgba(0,0,0,.18)}
+.big::after{content:"";position:absolute;left:-10%;top:-60%;width:70%;height:120%;background:radial-gradient(ellipse at 40% 40%,rgba(255,255,255,.28),transparent 62%);pointer-events:none}
+.big.b1{background:linear-gradient(135deg,#2f7be0,#123d8f)}
+.big.b2{background:linear-gradient(135deg,#5d6be0,#2c3592)}
+.big.b3{background:linear-gradient(135deg,#1fa58a,#0d6150)}
+.big.b4{background:linear-gradient(135deg,#c9972f,#7a5611)}
+.ico{box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.25);background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.5),rgba(255,255,255,.1) 60%)!important}
+/* champs */
+input,select,textarea{border-radius:18px;border:1.5px solid #c9d6ee;background:#fff;box-shadow:inset 0 2px 4px rgba(10,30,80,.06)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#3b7be8;box-shadow:0 0 0 4px rgba(59,123,232,.22)}
+/* onglets en bulles */
+.tabs{gap:8px;padding:4px 2px 8px}
+.tabs button{background:rgba(255,255,255,.14);color:#dbe8ff;box-shadow:none;border:1px solid rgba(255,255,255,.22)}
+.tabs button.on{background:linear-gradient(135deg,#ffffff,#d8e6ff);color:#0b2a66;box-shadow:0 6px 16px rgba(0,10,40,.4)}
+/* messages, étiquettes, blocs */
+.msg{border-radius:20px}
+.tag{box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.semb{border-radius:22px}
+.ck details{border-radius:20px;overflow:hidden;border-color:#d3dcf0}
+.ck summary{padding:12px 16px}
+.ck .nums>div{border-radius:18px}
+.card.niv-v,.card.niv-o,.card.niv-r,.card.niv-g{border-left-width:8px}
+table{border-radius:14px}
+th{background:#e4ecfb}
+.etn{background:linear-gradient(135deg,#2a63cf,#12357e)}
+a{color:#1e56b8}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+@media print{
+  body,html{background:#fff!important}body::before{display:none!important}
+  .card{box-shadow:none;background:#fff}
+}
